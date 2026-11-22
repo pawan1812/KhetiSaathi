@@ -12,6 +12,41 @@ export interface GovtScheme {
 
 export const GOVT_SCHEMES_DATA: GovtScheme[] = [
   {
+    id: "emergency_fert_relief",
+    name: {
+      mr: "🚨 आपत्कालीन खत अनुदान पॅकेज (हॉर्मुझ संकट मदत)",
+      hi: "🚨 आपातकालीन उर्वरक राहत पैकेज (होर्मुज संकट सहायता)",
+      en: "🚨 Emergency Fertilizer Relief Package (Hormuz Crisis Relief)",
+    },
+    badge: {
+      mr: "₹५,००० / एकर मदत",
+      hi: "₹5,000 / एकड़ सहायता",
+      en: "₹5,000 / Acre Subsidy",
+    },
+    benefit: {
+      mr: "हॉर्मुझ सामुद्रधुनी संकटामुळे खतांच्या वाढलेल्या दरावर शेतकऱ्यांना प्रति एकर ₹५,००० थेट मदत",
+      hi: "होर्मुज जलडमरूमध्य संकट से बढ़ी उर्वरक कीमतों पर किसानों को ₹5,000/एकड़ विशेष सहायता",
+      en: "₹5,000/acre special direct subsidy for farmers impacted by fertilizer price surge",
+    },
+    summary: {
+      mr: "आंतरराष्ट्रीय पुरवठा साखळीतील संकटामुळे युरिया व डीएपी दरात ३५% वाढ झाल्याने केंद्र व राज्य शासनाकडून रब्बी २०२६-२७ हंगामासाठी विशेष अनुदान पॅकेज. ३१ डिसेंबर २०२६ पूर्वी अर्ज करा.",
+      hi: "अंतर्राष्ट्रीय संकट से यूरिया-डीएपी की बढ़ी कीमतों को संतुलित करने हेतु रबी 2026-27 के लिए विशेष पैकेज। 31 दिसंबर 2026 से पहले आवेदन करें।",
+      en: "Special emergency compensation to offset international urea and DAP cost spikes. Valid for Rabi season through Dec 31, 2026.",
+    },
+    eligibility: {
+      mr: ["लागवडधारक शेतकरी (७/१२ धारक)", "रासायनिक खत खरेदी पावती धारक शेतकरी", "चालू रब्बी हंगाम पीक नोंदणी"],
+      hi: ["भूस्वामी किसान (खतौनी धारक)", "उर्वरक खरीद रसीद धारक किसान", "रबी सीजन में फसल बुवाई प्रमाण पत्र"],
+      en: ["Landowning cultivators (7/12 holders)", "Possessing official fertilizer purchase receipt", "Registered Rabi crop cultivation"],
+    },
+    documents: {
+      mr: ["आधार कार्ड", "७/१२ व ८-अ उतारा", "खत खरेदी पावती", "बँक पासबुक प्रत"],
+      hi: ["आधार कार्ड", "खतौनी व जमाबंदी", "उर्वरक खरीद रसीद", "बैंक खाता विवरण"],
+      en: ["Aadhaar Card", "7/12 Land Record", "Fertilizer Purchase Receipt", "Bank Passbook"],
+    },
+    applyUrl: "https://pib.gov.in/",
+    category: "subsidy",
+  },
+  {
     id: "kcc_zero_percent",
     name: {
       mr: "KCC ०% व्याज पीक कर्ज योजना (डॉ. पंजाबराव देशमुख व्याज सवलत)",

@@ -7,7 +7,7 @@
  */
 
 import { APMC_MANDIS, type APMCMandi } from "../constants/mandiData";
-import { SCHEMES, type Scheme } from "../constants/schemesData";
+import { GOVT_SCHEMES_DATA, type GovtScheme } from "../constants/schemesData";
 
 const DEFAULT_API_BASE = "https://kheti-saathi.vercel.app";
 
@@ -85,7 +85,7 @@ export async function fetchLiveMandiPrices(
 /**
  * Fetch real-time government schemes synced within 24 hours.
  */
-export async function fetchLiveSchemes(apiBaseUrl = DEFAULT_API_BASE): Promise<Scheme[]> {
+export async function fetchLiveSchemes(apiBaseUrl = DEFAULT_API_BASE): Promise<GovtScheme[]> {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6000);
@@ -105,22 +105,33 @@ export async function fetchLiveSchemes(apiBaseUrl = DEFAULT_API_BASE): Promise<S
             hi: s.name,
             mr: s.name
           },
+          badge: {
+            en: s.benefit || "Active Subsidy",
+            hi: s.benefit || "सक्रिय योजना",
+            mr: s.benefit || "सक्रिय योजना"
+          },
+          benefit: {
+            en: s.benefit || "Government Assistance",
+            hi: s.benefit || "सरकारी सहायता",
+            mr: s.benefit || "शासकीय सहाय्य"
+          },
+          summary: {
+            en: s.description || "",
+            hi: s.description || "",
+            mr: s.description || ""
+          },
           category: s.category || "subsidy",
-          description: {
-            en: s.description,
-            hi: s.description,
-            mr: s.description
-          },
-          subsidyPercent: s.benefit?.includes("%") ? parseInt(s.benefit) : 50,
-          maxAmount: 50000,
           eligibility: {
-            en: s.eligibility || "All Farmers",
-            hi: s.eligibility || "सभी किसान",
-            mr: s.eligibility || "सर्व शेतकरी"
+            en: [s.eligibility || "All Farmers"],
+            hi: [s.eligibility || "सभी किसान"],
+            mr: [s.eligibility || "सर्व शेतकरी"]
           },
-          documents: s.documents || ["Aadhaar Card", "7/12 Extract"],
-          applyUrl: s.applyUrl || "https://pmkisan.gov.in",
-          deadline: s.deadline || "Ongoing"
+          documents: {
+            en: s.documents || ["Aadhaar Card", "7/12 Extract"],
+            hi: s.documents || ["आधार कार्ड", "खतौनी"],
+            mr: s.documents || ["आधार कार्ड", "७/१२ उतारा"]
+          },
+          applyUrl: s.applyUrl || "https://pmkisan.gov.in"
         }));
       }
     }
@@ -129,7 +140,7 @@ export async function fetchLiveSchemes(apiBaseUrl = DEFAULT_API_BASE): Promise<S
   }
 
   // Resilient offline fallback
-  return SCHEMES;
+  return GOVT_SCHEMES_DATA;
 }
 
 /**
@@ -153,3 +164,4 @@ export async function fetchLiveSyncStatus(apiBaseUrl = DEFAULT_API_BASE): Promis
   }
   return null;
 }
+

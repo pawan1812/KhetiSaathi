@@ -67,3 +67,31 @@ export async function fetchMobileFarmAction(
   };
 }
 
+/**
+ * Send feedback on farm action advice
+ */
+export async function sendMobileActionFeedback(
+  helpful: boolean | null,
+  acted: boolean | null,
+  uid = "user-001",
+  apiBaseUrl = DEFAULT_API_BASE
+): Promise<boolean> {
+  try {
+    const res = await fetch(`${apiBaseUrl}/api/farm-action/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        farmer_id: uid,
+        helpful,
+        acted,
+        timestamp: new Date().toISOString()
+      })
+    });
+    return res.ok;
+  } catch (err) {
+    console.warn("[Mobile Feedback] Failed to send feedback:", err);
+    return false;
+  }
+}
+
+

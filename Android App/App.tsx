@@ -17,8 +17,17 @@ import MandiScreen from "./src/screens/MandiScreen";
 import ScannerScreen from "./src/screens/ScannerScreen";
 import WeatherScreen from "./src/screens/WeatherScreen";
 import CalculatorScreen from "./src/screens/CalculatorScreen";
+import SchemesScreen from "./src/screens/SchemesScreen";
+import ChatScreen from "./src/screens/ChatScreen";
 
-type TabKey = "home" | "mandi" | "scanner" | "weather" | "calculator";
+export type TabKey =
+  | "home"
+  | "mandi"
+  | "scanner"
+  | "schemes"
+  | "weather"
+  | "calculator"
+  | "chat";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("home");
@@ -40,10 +49,52 @@ export default function App() {
         return <MandiScreen language={language} />;
       case "scanner":
         return <ScannerScreen language={language} />;
+      case "schemes":
+        return <SchemesScreen language={language} />;
       case "weather":
         return <WeatherScreen language={language} />;
       case "calculator":
-        return <CalculatorScreen language={language} />;
+        return (
+          <View style={{ flex: 1 }}>
+            <View style={styles.subScreenHeader}>
+              <TouchableOpacity
+                style={styles.backBtn}
+                onPress={() => setActiveTab("home")}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="arrow-back" size={20} color="#ffffff" />
+                <Text style={styles.backBtnText}>
+                  {language === "mr" ? "मुख्यपृष्ठ" : language === "hi" ? "होम" : "Back"}
+                </Text>
+              </TouchableOpacity>
+              <Text style={styles.subScreenTitle}>
+                {language === "mr" ? "खत व नफा गणित" : language === "hi" ? "उर्वरक एवं मुनाफा" : "Farm Calculator"}
+              </Text>
+            </View>
+            <CalculatorScreen language={language} />
+          </View>
+        );
+      case "chat":
+        return (
+          <View style={{ flex: 1 }}>
+            <View style={styles.subScreenHeader}>
+              <TouchableOpacity
+                style={styles.backBtn}
+                onPress={() => setActiveTab("home")}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="arrow-back" size={20} color="#ffffff" />
+                <Text style={styles.backBtnText}>
+                  {language === "mr" ? "मुख्यपृष्ठ" : language === "hi" ? "होम" : "Back"}
+                </Text>
+              </TouchableOpacity>
+              <Text style={styles.subScreenTitle}>
+                {language === "mr" ? "आपला किसान AI डॉक्टर" : language === "hi" ? "किसान AI डॉक्टर" : "AI Crop Doctor"}
+              </Text>
+            </View>
+            <ChatScreen language={language} />
+          </View>
+        );
       default:
         return (
           <HomeScreen
@@ -131,6 +182,28 @@ export default function App() {
             </Text>
           </View>
 
+          {/* Government Schemes Tab */}
+          <TouchableOpacity
+            style={styles.tabItem}
+            onPress={() => setActiveTab("schemes")}
+            activeOpacity={0.8}
+          >
+            <Ionicons
+              name={activeTab === "schemes" ? "document-text" : "document-text-outline"}
+              size={22}
+              color={activeTab === "schemes" ? "#22c55e" : "#94a3b8"}
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                activeTab === "schemes" && styles.tabLabelActive,
+              ]}
+              numberOfLines={1}
+            >
+              {language === "mr" ? "योजना" : language === "hi" ? "योजनाएं" : "Schemes"}
+            </Text>
+          </TouchableOpacity>
+
           {/* Weather Tab */}
           <TouchableOpacity
             style={styles.tabItem}
@@ -152,28 +225,6 @@ export default function App() {
               {t.tabs.weather}
             </Text>
           </TouchableOpacity>
-
-          {/* Calculator Tab */}
-          <TouchableOpacity
-            style={styles.tabItem}
-            onPress={() => setActiveTab("calculator")}
-            activeOpacity={0.8}
-          >
-            <Ionicons
-              name={activeTab === "calculator" ? "calculator" : "calculator-outline"}
-              size={22}
-              color={activeTab === "calculator" ? "#22c55e" : "#94a3b8"}
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                activeTab === "calculator" && styles.tabLabelActive,
-              ]}
-              numberOfLines={1}
-            >
-              {t.tabs.calculator}
-            </Text>
-          </TouchableOpacity>
         </View>
       </View>
     </SafeAreaView>
@@ -192,6 +243,37 @@ const styles = StyleSheet.create({
   },
   screenWrapper: {
     flex: 1,
+  },
+  subScreenHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#0a1f14",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "rgba(34, 197, 94, 0.2)",
+    gap: 12,
+  },
+  backBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(34, 197, 94, 0.15)",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#22c55e",
+  },
+  backBtnText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+  subScreenTitle: {
+    color: "#f8fafc",
+    fontSize: 16,
+    fontWeight: "bold",
   },
   tabBar: {
     flexDirection: "row",

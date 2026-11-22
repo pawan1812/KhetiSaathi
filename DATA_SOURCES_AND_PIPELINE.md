@@ -277,3 +277,4 @@ curl http://localhost:3000/api/schemes
 # 6. Verify TypeScript compilation across the entire project:
 npx tsc --noEmit
 ```
+

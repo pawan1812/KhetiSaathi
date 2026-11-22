@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -8,12 +8,19 @@ import {
   Image,
   Platform,
   Modal,
+  Linking,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Speech from "expo-speech";
 import { TRANSLATIONS, Language } from "../constants/translations";
 import { APMC_MANDIS } from "../constants/mandiData";
 import { ACTIVE_CRISIS_ALERTS } from "../services/weatherService";
+import {
+  fetchMobileFarmAction,
+  sendMobileActionFeedback,
+  type MobileFarmAction,
+} from "../services/farmActionService";
 
 interface SmartAgriService {
   id: string;
@@ -300,13 +307,49 @@ const SMART_AGRI_SERVICES: SmartAgriService[] = [
 interface Props {
   language: Language;
   onLanguageChange: (lang: Language) => void;
-  onNavigateTab: (tab: "home" | "mandi" | "scanner" | "weather" | "calculator") => void;
+  onNavigateTab: (tab: "home" | "mandi" | "scanner" | "weather" | "calculator" | "schemes" | "chat") => void;
 }
 
 export default function HomeScreen({ language, onLanguageChange, onNavigateTab }: Props) {
   const t = TRANSLATIONS[language];
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [activeMahaModal, setActiveMahaModal] = useState<SmartAgriService | null>(null);
+
+  // Proactive Farm Action State
+  const [farmAction, setFarmAction] = useState<MobileFarmAction | null>(null);
+  const [loadingAction, setLoadingAction] = useState(true);
+  const [actionHelpful, setActionHelpful] = useState<boolean | null>(null);
+  const [actionActed, setActionActed] = useState<boolean | null>(null);
+  const [speakingAction, setSpeakingAction] = useState(false);
+
+  useEffect(() => {
+    setLoadingAction(true);
+    fetchMobileFarmAction("user-001", language)
+      .then((act) => {
+        setFarmAction(act);
+        setLoadingAction(false);
+      })
+      .catch(() => setLoadingAction(false));
+  }, [language]);
+
+  const handleSpeakFarmAction = () => {
+    if (!farmAction) return;
+    if (speakingAction) {
+      Speech.stop();
+      setSpeakingAction(false);
+      return;
+    }
+    setSpeakingAction(true);
+    const speechLang = language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN";
+    const textToSpeak = `${farmAction.message}. कारण: ${farmAction.reason}`;
+    Speech.speak(textToSpeak, {
+      language: speechLang,
+      rate: 0.9,
+      pitch: 1.0,
+      onDone: () => setSpeakingAction(false),
+      onError: () => setSpeakingAction(false),
+    });
+  };
 
   // Daily AI advice content per language
   const dailyTip = {
@@ -382,11 +425,19 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
       {/* Hero Banner */}
       <View style={styles.heroCard}>
         <View style={styles.heroTextCol}>
-          <View style={styles.heroPill}>
-            <Ionicons name="sparkles" size={13} color="#22c55e" />
-            <Text style={styles.heroPillText}>
-              {language === "mr" ? "सक्रिय AI कृषी प्रणाली" : language === "hi" ? "सक्रिय AI कृषि सिस्टम" : "Active AI Farming Engine"}
-            </Text>
+          <View style={styles.heroPillRow}>
+            <View style={styles.heroPill}>
+              <Ionicons name="sparkles" size={13} color="#22c55e" />
+              <Text style={styles.heroPillText}>
+                {language === "mr" ? "सक्रिय AI कृषी प्रणाली" : language === "hi" ? "सक्रिय AI कृषि सिस्टम" : "Active AI Farming Engine"}
+              </Text>
+            </View>
+            <View style={styles.liveSyncBadge}>
+              <View style={styles.greenDot} />
+              <Text style={styles.liveSyncBadgeText}>
+                {language === "mr" ? "२४ तास थेट अपडेट" : language === "hi" ? "24h लाइव सिंक" : "24h Live"}
+              </Text>
+            </View>
           </View>
           <Text style={styles.heroTitle}>
             {language === "mr"
@@ -405,10 +456,172 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
         </View>
       </View>
 
+      {/* ── TODAY'S FARM ACTION PROACTIVE AGENT CARD ── */}
+      <View
+        style={[
+          styles.farmActionCard,
+          farmAction?.urgency === "high"
+            ? styles.urgentBorder
+            : farmAction?.urgency === "low"
+            ? styles.lowBorder
+            : styles.mediumBorder,
+        ]}
+      >
+        <View style={styles.farmActionHeader}>
+          <View style={styles.farmActionBadgeRow}>
+            <View
+              style={[
+                styles.urgencyPill,
+                farmAction?.urgency === "high"
+                  ? styles.urgentPill
+                  : farmAction?.urgency === "low"
+                  ? styles.lowPill
+                  : styles.mediumPill,
+              ]}
+            >
+              <Text style={styles.urgencyPillText}>
+                {farmAction?.urgency === "high"
+                  ? language === "mr"
+                    ? "🚨 तातडीची कृती आवश्यक"
+                    : language === "hi"
+                    ? "🚨 तत्काल कार्रवाई आवश्यक"
+                    : "🚨 URGENT ACTION"
+                  : farmAction?.urgency === "low"
+                  ? language === "mr"
+                    ? "🌿 नियमित शेती सल्ला"
+                    : language === "hi"
+                    ? "🌿 नियमित कृषि सलाह"
+                    : "🌿 ROUTINE"
+                  : language === "mr"
+                  ? "⚡ आजचा महत्त्वाचा सल्ला"
+                  : language === "hi"
+                  ? "⚡ आज की महत्वपूर्ण सलाह"
+                  : "⚡ ADVISORY"}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={[styles.actionVoiceBtn, speakingAction && styles.actionVoiceBtnActive]}
+              onPress={handleSpeakFarmAction}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name={speakingAction ? "stop-circle" : "volume-high"}
+                size={16}
+                color={speakingAction ? "#ffffff" : "#22c55e"}
+              />
+              <Text
+                style={[
+                  styles.actionVoiceBtnText,
+                  speakingAction && styles.actionVoiceBtnTextActive,
+                ]}
+              >
+                {speakingAction
+                  ? language === "mr" ? "थांबवा" : language === "hi" ? "बंद" : "Stop"
+                  : language === "mr" ? "सल्ला ऐका" : language === "hi" ? "सलाह सुनें" : "Listen"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <Text style={styles.farmActionTitle}>
+          {language === "mr"
+            ? "🌾 आजचा शेती सल्ला (Today's Action)"
+            : language === "hi"
+            ? "🌾 आज की कृषि सलाह (Today's Action)"
+            : "🌾 Today's Farm Action"}
+        </Text>
+
+        {loadingAction ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 12 }}>
+            <ActivityIndicator size="small" color="#22c55e" />
+            <Text style={{ color: "#94a3b8", fontSize: 13 }}>
+              {language === "mr" ? "AI शेती सल्ला तपासत आहे..." : "Loading today's advice..."}
+            </Text>
+          </View>
+        ) : (
+          <>
+            <Text style={styles.farmActionMessage}>
+              {farmAction?.message ||
+                (language === "mr"
+                  ? "शेतातील पिकांची पाहणी करा व कीड नियंत्रणासाठी सजग राहा."
+                  : "Inspect crops today.")}
+            </Text>
+
+            {farmAction?.reason && (
+              <View style={styles.farmActionReasonBox}>
+                <Ionicons name="information-circle" size={15} color="#4ade80" style={{ marginTop: 2 }} />
+                <Text style={styles.farmActionReasonText}>{farmAction.reason}</Text>
+              </View>
+            )}
+
+            {/* Helpful Feedback Loop Buttons */}
+            <View style={styles.actionFeedbackRow}>
+              <Text style={styles.feedbackPrompt}>
+                {language === "mr" ? "सल्ला उपयोगी ठरला का?" : language === "hi" ? "क्या सलाह उपयोगी थी?" : "Was this helpful?"}
+              </Text>
+              <View style={styles.feedbackButtonsGroup}>
+                <TouchableOpacity
+                  style={[styles.feedbackChip, actionHelpful === true && styles.feedbackChipActive]}
+                  onPress={() => {
+                    setActionHelpful(true);
+                    sendMobileActionFeedback(true, actionActed);
+                  }}
+                >
+                  <Text style={styles.feedbackChipText}>
+                    👍 {language === "mr" ? "हो" : language === "hi" ? "हाँ" : "Yes"}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.feedbackChip, actionHelpful === false && styles.feedbackChipInactive]}
+                  onPress={() => {
+                    setActionHelpful(false);
+                    sendMobileActionFeedback(false, actionActed);
+                  }}
+                >
+                  <Text style={styles.feedbackChipText}>
+                    👎 {language === "mr" ? "नाही" : language === "hi" ? "नहीं" : "No"}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </>
+        )}
+      </View>
+
+      {/* ── 1-TAP EMERGENCY CALL CENTER HELPLINE STRIP ── */}
+      <View style={styles.hotlineStrip}>
+        <Text style={styles.hotlineHeading}>
+          📞 {language === "mr" ? "मोफत शासकीय शेतकरी हेल्पलाइन (एका टॅपने कॉल करा):" : language === "hi" ? "निःशुल्क किसान हेल्पलाइन (एक टैप में कॉल करें):" : "Toll-Free Farmer Helplines (Tap to Call):"}
+        </Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.hotlineScroll}>
+          <TouchableOpacity
+            style={styles.hotlineBtn}
+            onPress={() => Linking.openURL("tel:18001801551")}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="call" size={15} color="#ffffff" />
+            <Text style={styles.hotlineBtnText}>
+              {language === "mr" ? "किसान कॉल सेंटर (1800-180-1551)" : language === "hi" ? "किसान कॉल सेंटर (1800-180-1551)" : "Kisan Call Center (1800-180-1551)"}
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.hotlineBtn, { backgroundColor: "#0284c7" }]}
+            onPress={() => Linking.openURL("tel:18001208040")}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="call" size={15} color="#ffffff" />
+            <Text style={styles.hotlineBtnText}>
+              {language === "mr" ? "पोक्रा शेती हेल्पलाइन (1800-120-8040)" : language === "hi" ? "पोक्रा हेल्पलाइन" : "PoCRA Agriculture Help"}
+            </Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </View>
+
       {/* Urgent Crisis Alert Banner */}
       <TouchableOpacity
         style={styles.crisisBanner}
-        onPress={() => onNavigateTab("weather")}
+        onPress={() => onNavigateTab("schemes")}
         activeOpacity={0.85}
       >
         <View style={styles.crisisIconBox}>
@@ -417,7 +630,9 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
         <View style={styles.crisisTextBox}>
           <View style={styles.crisisBadgeRow}>
             <Text style={styles.crisisTag}>CRISIS MONITOR</Text>
-            <Text style={styles.crisisArrowText}>तपशील पहा →</Text>
+            <Text style={styles.crisisArrowText}>
+              {language === "mr" ? "खत मदत योजना पहा →" : language === "hi" ? "उर्वरक राहत देखें →" : "View Relief →"}
+            </Text>
           </View>
           <Text style={styles.crisisTitle}>
             {ACTIVE_CRISIS_ALERTS[0].title[language]}
@@ -428,13 +643,13 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
         </View>
       </TouchableOpacity>
 
-      {/* Core Features Quick Action Grid */}
+      {/* Core Features 6-Tool Quick Action Grid */}
       <Text style={styles.sectionHeading}>
         {language === "mr" ? "महत्त्वाची साधने" : language === "hi" ? "मुख्य सुविधाएं" : "Core Agricultural Tools"}
       </Text>
 
       <View style={styles.grid}>
-        {/* Mandi Card */}
+        {/* 1. Mandi Card */}
         <TouchableOpacity
           style={[styles.actionCard, { borderLeftColor: "#22c55e" }]}
           onPress={() => onNavigateTab("mandi")}
@@ -452,9 +667,9 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
           <Text style={styles.actionTitle}>{t.tabs.mandi}</Text>
           <Text style={styles.actionDesc}>
             {language === "mr"
-              ? "जवळची बाजार समिती (कलमना / काटोल) व थेट भाव"
+              ? "जवळची बाजार समिती (लासलगाव/कलमना) व थेट भाव"
               : language === "hi"
-              ? "निकटतम मंडी (कलमना / काटोल) व ताज़ा भाव"
+              ? "निकटतम मंडी (लासलगांव/कलमना) व ताज़ा भाव"
               : "Nearest APMC yards & live daily modal rates"}
           </Text>
           <View style={styles.actionFooter}>
@@ -464,7 +679,7 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
           </View>
         </TouchableOpacity>
 
-        {/* AI Scanner Card */}
+        {/* 2. AI Scanner Card */}
         <TouchableOpacity
           style={[styles.actionCard, { borderLeftColor: "#0284c7" }]}
           onPress={() => onNavigateTab("scanner")}
@@ -475,15 +690,15 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
               <Ionicons name="camera" size={22} color="#0284c7" />
             </View>
             <View style={[styles.livePulse, { backgroundColor: "#f0f9ff" }]}>
-              <Text style={[styles.liveText, { color: "#0284c7" }]}>ICAR 98.4%</Text>
+              <Text style={[styles.liveText, { color: "#0284c7" }]}>ICAR 98%</Text>
             </View>
           </View>
           <Text style={styles.actionTitle}>{t.tabs.scanner}</Text>
           <Text style={styles.actionDesc}>
             {language === "mr"
-              ? "पानाचा फोटो काढा व रासायनिक/सेंद्रिय फवारणी मिळवा"
+              ? "पानाचा फोटो काढा व रोग नियंत्रण उपाय मिळवा"
               : language === "hi"
-              ? "पत्ती का फोटो लें और कीटनाशक/जैविक दवा जानें"
+              ? "पत्ती का फोटो लें और रोग नियंत्रण उपाय जानें"
               : "Leaf pathology scan & active ingredient dosage"}
           </Text>
           <View style={styles.actionFooter}>
@@ -493,7 +708,38 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
           </View>
         </TouchableOpacity>
 
-        {/* Weather Card */}
+        {/* 3. Government Schemes Card */}
+        <TouchableOpacity
+          style={[styles.actionCard, { borderLeftColor: "#dc2626" }]}
+          onPress={() => onNavigateTab("schemes")}
+          activeOpacity={0.85}
+        >
+          <View style={styles.actionCardHeader}>
+            <View style={[styles.actionIconBox, { backgroundColor: "#fee2e2" }]}>
+              <Ionicons name="document-text" size={22} color="#dc2626" />
+            </View>
+            <View style={[styles.livePulse, { backgroundColor: "#fef2f2" }]}>
+              <Text style={[styles.liveText, { color: "#dc2626" }]}>₹5,000 RELIEF</Text>
+            </View>
+          </View>
+          <Text style={styles.actionTitle}>
+            {language === "mr" ? "सरकारी योजना" : language === "hi" ? "सरकारी योजनाएं" : "Govt Schemes"}
+          </Text>
+          <Text style={styles.actionDesc}>
+            {language === "mr"
+              ? "खत अनुदान, ०% KCC पीक कर्ज व पीएम-किसान पोर्टल"
+              : language === "hi"
+              ? "खाद सब्सिडी, 0% KCC फसल ऋण व सम्मान निधि"
+              : "₹5,000 fertilizer relief, 0% KCC & solar pumps"}
+          </Text>
+          <View style={styles.actionFooter}>
+            <Text style={[styles.actionLink, { color: "#dc2626" }]}>
+              {language === "mr" ? "योजना पहा" : language === "hi" ? "योजनाएं देखें" : "Explore"} →
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* 4. Weather Card */}
         <TouchableOpacity
           style={[styles.actionCard, { borderLeftColor: "#f59e0b" }]}
           onPress={() => onNavigateTab("weather")}
@@ -510,9 +756,9 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
           <Text style={styles.actionTitle}>{t.tabs.weather}</Text>
           <Text style={styles.actionDesc}>
             {language === "mr"
-              ? "७ दिवसांचा हवामान अंदाज व आपत्ती व्यवस्थापन"
+              ? "७ दिवसांचा हवामान अंदाज व पावसाची शक्यता"
               : language === "hi"
-              ? "7-दिवसीय मौसम पूर्वानुमान और संकट मॉनिटर"
+              ? "7-दिवसीय मौसम पूर्वानुमान और बारिश अलर्ट"
               : "Hyper-local forecast & unseasonal rain alerts"}
           </Text>
           <View style={styles.actionFooter}>
@@ -522,7 +768,38 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
           </View>
         </TouchableOpacity>
 
-        {/* Calculator & Schemes Card */}
+        {/* 5. Apna Kisan AI Doctor Card */}
+        <TouchableOpacity
+          style={[styles.actionCard, { borderLeftColor: "#16a34a" }]}
+          onPress={() => onNavigateTab("chat")}
+          activeOpacity={0.85}
+        >
+          <View style={styles.actionCardHeader}>
+            <View style={[styles.actionIconBox, { backgroundColor: "#dcfce7" }]}>
+              <Ionicons name="chatbubbles" size={22} color="#16a34a" />
+            </View>
+            <View style={[styles.livePulse, { backgroundColor: "#f0fdf4" }]}>
+              <Text style={[styles.liveText, { color: "#16a34a" }]}>24x7 VOICE</Text>
+            </View>
+          </View>
+          <Text style={styles.actionTitle}>
+            {language === "mr" ? "आपला किसान AI" : language === "hi" ? "किसान AI डॉक्टर" : "Kisan AI Doctor"}
+          </Text>
+          <Text style={styles.actionDesc}>
+            {language === "mr"
+              ? "पिकावरील कीड, खत व भावाबद्दल थेट प्रश्न विचारा"
+              : language === "hi"
+              ? "कीट, खाद व भाव पर बोलकर या लिखकर प्रश्न पूछें"
+              : "Chat with AI crop doctor & get answers in voice"}
+          </Text>
+          <View style={styles.actionFooter}>
+            <Text style={[styles.actionLink, { color: "#16a34a" }]}>
+              {language === "mr" ? "सल्ला विचारा" : language === "hi" ? "सलाह पूछें" : "Ask Doctor"} →
+            </Text>
+          </View>
+        </TouchableOpacity>
+
+        {/* 6. Fertilizer & Economics Calculator Card */}
         <TouchableOpacity
           style={[styles.actionCard, { borderLeftColor: "#8b5cf6" }]}
           onPress={() => onNavigateTab("calculator")}
@@ -533,20 +810,22 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
               <Ionicons name="calculator-outline" size={22} color="#7c3aed" />
             </View>
             <View style={[styles.livePulse, { backgroundColor: "#f5f3ff" }]}>
-              <Text style={[styles.liveText, { color: "#7c3aed" }]}>0% KCC</Text>
+              <Text style={[styles.liveText, { color: "#7c3aed" }]}>NPK + NANO</Text>
             </View>
           </View>
-          <Text style={styles.actionTitle}>{t.tabs.calculator}</Text>
+          <Text style={styles.actionTitle}>
+            {language === "mr" ? "खत व नफा गणित" : language === "hi" ? "खाद एवं मुनाफा" : "Fertilizer Calc"}
+          </Text>
           <Text style={styles.actionDesc}>
             {language === "mr"
-              ? "हंगामी नफा सिम्युलेटर व ०% व्याज KCC कर्ज योजना"
+              ? "युरिया-डीएपी गोण्यांचे गणित व तुटवडा असताना पर्याय"
               : language === "hi"
-              ? "मुनाफा कैलकुलेटर व 0% ब्याज KCC लोन योजनाएं"
-              : "Seasonal net revenue & official scheme portals"}
+              ? "यूरिया-डीएपी का हिसाब व कमी होने पर विकल्प"
+              : "Exact bags of Urea, DAP, MOP & DAP shortage formula"}
           </Text>
           <View style={styles.actionFooter}>
             <Text style={[styles.actionLink, { color: "#7c3aed" }]}>
-              {language === "mr" ? "हिशोब करा" : language === "hi" ? "गणना करें" : "Simulate"} →
+              {language === "mr" ? "हिशोब करा" : language === "hi" ? "गणना करें" : "Calculate"} →
             </Text>
           </View>
         </TouchableOpacity>
@@ -692,12 +971,39 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
                       </Text>
                     </View>
                   </View>
-                  <TouchableOpacity
-                    style={styles.modalCloseBtn}
-                    onPress={() => setActiveMahaModal(null)}
-                  >
-                    <Ionicons name="close" size={20} color="#cbd5e1" />
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    <TouchableOpacity
+                      style={styles.modalListenBtn}
+                      onPress={() => {
+                        if (isPlayingAudio) {
+                          Speech.stop();
+                          setIsPlayingAudio(false);
+                        } else {
+                          setIsPlayingAudio(true);
+                          const textToSpeak = `${activeMahaModal.title[language]}. ${activeMahaModal.details[language].heading}. ${activeMahaModal.details[language].body}`;
+                          const speechLang = language === "mr" ? "mr-IN" : language === "hi" ? "hi-IN" : "en-IN";
+                          Speech.speak(textToSpeak, {
+                            language: speechLang,
+                            rate: 0.9,
+                            onDone: () => setIsPlayingAudio(false),
+                            onError: () => setIsPlayingAudio(false),
+                          });
+                        }
+                      }}
+                    >
+                      <Ionicons
+                        name={isPlayingAudio ? "stop-circle" : "volume-high"}
+                        size={18}
+                        color="#22c55e"
+                      />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.modalCloseBtn}
+                      onPress={() => setActiveMahaModal(null)}
+                    >
+                      <Ionicons name="close" size={20} color="#cbd5e1" />
+                    </TouchableOpacity>
+                  </View>
                 </View>
 
                 <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
@@ -1326,5 +1632,205 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "bold",
     color: "#ffffff",
+  },
+  heroPillRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 6,
+  },
+  liveSyncBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(34, 197, 94, 0.12)",
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#22c55e",
+  },
+  liveSyncBadgeText: {
+    color: "#4ade80",
+    fontSize: 10,
+    fontWeight: "bold",
+  },
+  farmActionCard: {
+    backgroundColor: "#0a1f14",
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1.5,
+    elevation: 4,
+  },
+  urgentBorder: {
+    borderColor: "#ef4444",
+  },
+  mediumBorder: {
+    borderColor: "#f59e0b",
+  },
+  lowBorder: {
+    borderColor: "#22c55e",
+  },
+  farmActionHeader: {
+    marginBottom: 8,
+  },
+  farmActionBadgeRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  urgencyPill: {
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 12,
+  },
+  urgentPill: {
+    backgroundColor: "rgba(239, 68, 68, 0.2)",
+    borderWidth: 1,
+    borderColor: "#ef4444",
+  },
+  mediumPill: {
+    backgroundColor: "rgba(245, 158, 11, 0.2)",
+    borderWidth: 1,
+    borderColor: "#f59e0b",
+  },
+  lowPill: {
+    backgroundColor: "rgba(34, 197, 94, 0.2)",
+    borderWidth: 1,
+    borderColor: "#22c55e",
+  },
+  urgencyPillText: {
+    color: "#ffffff",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  actionVoiceBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(34, 197, 94, 0.15)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#22c55e",
+  },
+  actionVoiceBtnActive: {
+    backgroundColor: "#16a34a",
+  },
+  actionVoiceBtnText: {
+    color: "#22c55e",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  actionVoiceBtnTextActive: {
+    color: "#ffffff",
+  },
+  farmActionTitle: {
+    color: "#f8fafc",
+    fontSize: 17,
+    fontWeight: "900",
+    marginBottom: 6,
+  },
+  farmActionMessage: {
+    color: "#e2e8f0",
+    fontSize: 14,
+    lineHeight: 22,
+    fontWeight: "500",
+  },
+  farmActionReasonBox: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.04)",
+    padding: 10,
+    borderRadius: 10,
+    marginTop: 10,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.08)",
+  },
+  farmActionReasonText: {
+    flex: 1,
+    color: "#94a3b8",
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  actionFeedbackRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: 12,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(255, 255, 255, 0.06)",
+  },
+  feedbackPrompt: {
+    color: "#cbd5e1",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  feedbackButtonsGroup: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  feedbackChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 14,
+    backgroundColor: "#0f2d1e",
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.3)",
+  },
+  feedbackChipActive: {
+    backgroundColor: "#16a34a",
+    borderColor: "#22c55e",
+  },
+  feedbackChipInactive: {
+    backgroundColor: "#7f1d1d",
+    borderColor: "#ef4444",
+  },
+  feedbackChipText: {
+    color: "#ffffff",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  hotlineStrip: {
+    backgroundColor: "rgba(10, 24, 18, 0.9)",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.2)",
+  },
+  hotlineHeading: {
+    color: "#86efac",
+    fontSize: 11,
+    fontWeight: "bold",
+    marginBottom: 8,
+  },
+  hotlineScroll: {
+    gap: 8,
+  },
+  hotlineBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#16a34a",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  hotlineBtnText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+  modalListenBtn: {
+    padding: 6,
+    borderRadius: 8,
+    backgroundColor: "rgba(34, 197, 94, 0.15)",
+    borderWidth: 1,
+    borderColor: "#22c55e",
   },
 });
