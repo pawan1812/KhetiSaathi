@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import AppShell from "@/components/layout/AppShell";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAppStore } from "@/lib/store";
 import {
@@ -47,8 +48,9 @@ export default function VideosPage() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
-      {/* Header Banner */}
+    <AppShell>
+      <div className="space-y-6">
+        {/* Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-red-950 via-rose-900 to-red-900 text-white p-8 shadow-2xl border border-red-500/20">
         <div className="absolute top-0 right-0 w-96 h-96 bg-red-400/10 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -260,6 +262,7 @@ export default function VideosPage() {
           </div>
         )}
       </AnimatePresence>
-    </div>
+      </div>
+    </AppShell>
   );
 }

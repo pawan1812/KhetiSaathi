@@ -34,7 +34,7 @@ export default function SchemesScreen({ language }: Props) {
           console.log("[SchemesScreen] Loaded live synced schemes:", live.length);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const handleToggleVoice = (scheme: GovtScheme) => {
@@ -90,8 +90,8 @@ export default function SchemesScreen({ language }: Props) {
           {language === "mr"
             ? "०% पीक कर्ज, खत अनुदान आणि थेट खात्यात मदत देणाऱ्या योजना"
             : language === "hi"
-            ? "0% ब्याज फसल ऋण, उर्वरक सब्सिडी और सरकारी सहायता योजनाएं"
-            : "0% KCC credit, emergency fertilizer relief & DBT registries"}
+              ? "0% ब्याज फसल ऋण, उर्वरक सब्सिडी और सरकारी सहायता योजनाएं"
+              : "0% KCC credit, emergency fertilizer relief & DBT registries"}
         </Text>
       </View>
 
@@ -249,8 +249,8 @@ export default function SchemesScreen({ language }: Props) {
                       {language === "mr"
                         ? "पोर्टलवर अर्ज करा (Apply Now)"
                         : language === "hi"
-                        ? "पोर्टल पर आवेदन करें (Apply Now)"
-                        : "Apply on Official Portal ↗"}
+                          ? "पोर्टल पर आवेदन करें (Apply Now)"
+                          : "Apply on Official Portal ↗"}
                     </Text>
                   </TouchableOpacity>
                 </View>

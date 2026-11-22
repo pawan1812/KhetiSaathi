@@ -2,7 +2,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Search, AlertTriangle, X, LogOut, Globe } from "lucide-react";
+import { Bell, Search, AlertTriangle, X, LogOut, Globe, Menu } from "lucide-react";
 import { crisisData, notifications } from "@/lib/mockData";
 import { getCurrentUser, logoutUser, type DemoUser } from "@/lib/userAuth";
 import { useAppStore } from "@/lib/store";
@@ -19,7 +19,7 @@ export default function TopBar() {
   const unread = notifications.filter((n) => !n.read).length;
   const router = useRouter();
 
-  const { language, setLanguage } = useAppStore();
+  const { language, setLanguage, setSidebarOpen } = useAppStore();
   const t = getTranslation(language);
 
   useEffect(() => {
@@ -109,17 +109,27 @@ export default function TopBar() {
 
       {/* Main Bar */}
       <div className="flex items-center justify-between px-4 sm:px-6 lg:px-8 h-16">
-        {/* Greeting */}
-        <div className="min-w-0">
-          <h2
-            className="text-base font-bold truncate flex items-center gap-2"
-            style={{ color: "var(--text-primary)" }}
+        {/* Mobile Menu & Greeting */}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="lg:hidden p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition -ml-1"
+            aria-label="Open Navigation Menu"
+            title="Menu / मेनू"
           >
-            {getDynamicGreeting()}, {profile?.name ?? t.common.farmer} 👋
-          </h2>
-          <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
-            {profile?.village ?? ""}, {profile?.district ?? ""} · {profile?.acres ?? ""} {t.common.acres}
-          </p>
+            <Menu className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <h2
+              className="text-base font-bold truncate flex items-center gap-2"
+              style={{ color: "var(--text-primary)" }}
+            >
+              {getDynamicGreeting()}, {profile?.name ?? t.common.farmer} 👋
+            </h2>
+            <p className="text-xs truncate" style={{ color: "var(--text-muted)" }}>
+              {profile?.village ?? ""}, {profile?.district ?? ""} · {profile?.acres ?? ""} {t.common.acres}
+            </p>
+          </div>
         </div>
 
         {/* Actions */}

@@ -48,13 +48,16 @@ export default function CropManagementPage() {
   const [crops, setCrops] = useState<CropRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [alertMessage, setAlertMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [selectedCropMaster, setSelectedCropMaster] = useState<CropMaster>(CROP_MASTER_LIST[0]);
 
   // Form state
   const [formData, setFormData] = useState({
     cropId: CROP_MASTER_LIST[0].id,
-    cropName: CROP_MASTER_LIST[0].name.en,
-    variety: CROP_MASTER_LIST[0].varieties[0].name,
+    cropName: `${CROP_MASTER_LIST[0].name.en} (${CROP_MASTER_LIST[0].name.mr || CROP_MASTER_LIST[0].name.hi})`,
+    variety: CROP_MASTER_LIST[0].varieties[0]?.name || "Standard Hybrid",
     sowingDate: new Date().toISOString().split("T")[0],
     plotName: "",
     gatNumber: "",
@@ -92,13 +95,16 @@ export default function CropManagementPage() {
     setFormData({
       ...formData,
       cropId: master.id,
-      cropName: master.name.en,
+      cropName: `${master.name.en} (${master.name[language] || master.name.mr || master.name.hi})`,
       variety: master.varieties[0]?.name || "Standard Hybrid"
     });
   };
 
   const handleSaveCrop = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
+    setModalError(null);
+
     try {
       const activeUid = user?.uid || "user-001";
       const res = await fetch("/api/crops", {
@@ -109,14 +115,36 @@ export default function CropManagementPage() {
           uid: activeUid
         })
       });
+
       const data = await res.json();
       if (data.success && data.crops) {
         setCrops(data.crops);
         setShowAddModal(false);
+
+        // Synchronize updated user profile in browser storage
+        if (data.profile) {
+          setUser(data.profile);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("khetisaathi-current-user", JSON.stringify(data.profile));
+            localStorage.setItem("krishiai-current-user", JSON.stringify(data.profile));
+          }
+        }
+
+        setAlertMessage({
+          type: "success",
+          text: language === "mr"
+            ? "नवीन पीक यशस्वीरित्या नोंदवले गेले!"
+            : language === "hi"
+            ? "नई फसल सफलतापूर्वक जोड़ी गई!"
+            : "New crop registered successfully!"
+        });
+        setTimeout(() => setAlertMessage(null), 5000);
+
+        // Reset form
         setFormData({
           cropId: CROP_MASTER_LIST[0].id,
-          cropName: CROP_MASTER_LIST[0].name.en,
-          variety: CROP_MASTER_LIST[0].varieties[0].name,
+          cropName: `${CROP_MASTER_LIST[0].name.en} (${CROP_MASTER_LIST[0].name[language] || CROP_MASTER_LIST[0].name.mr})`,
+          variety: CROP_MASTER_LIST[0].varieties[0]?.name || "Standard Hybrid",
           sowingDate: new Date().toISOString().split("T")[0],
           plotName: "",
           gatNumber: "",
@@ -124,9 +152,14 @@ export default function CropManagementPage() {
           areaUnit: "acre",
           notes: ""
         });
+      } else {
+        setModalError(data.error || "Failed to register crop. Please check the fields.");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error("Save crop error", err);
+      setModalError(err?.message || "Server connection failed. Please retry.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -138,6 +171,11 @@ export default function CropManagementPage() {
       const data = await res.json();
       if (data.success && data.crops) {
         setCrops(data.crops);
+        setAlertMessage({
+          type: "success",
+          text: language === "mr" ? "पीक नोंद हटवण्यात आली." : "Crop record removed."
+        });
+        setTimeout(() => setAlertMessage(null), 4000);
       }
     } catch (err) {
       console.error("Delete crop error", err);
@@ -191,6 +229,24 @@ export default function CropManagementPage() {
             <span>{t.cropManagement.addCrop}</span>
           </button>
         </div>
+
+        {/* Alert Banner */}
+        {alertMessage && (
+          <div
+            className={`p-4 rounded-2xl flex items-center gap-3 text-sm font-bold ${
+              alertMessage.type === "success"
+                ? "bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200"
+                : "bg-rose-50 dark:bg-rose-950/60 border border-rose-500/30 text-rose-800 dark:text-rose-200"
+            }`}
+          >
+            {alertMessage.type === "success" ? (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+            ) : (
+              <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
+            )}
+            <span>{alertMessage.text}</span>
+          </div>
+        )}
 
         {/* Crops List */}
         {loading ? (
@@ -363,6 +419,13 @@ export default function CropManagementPage() {
                 </div>
 
                 <form onSubmit={handleSaveCrop} className="space-y-4">
+                  {modalError && (
+                    <div className="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                      <span>{modalError}</span>
+                    </div>
+                  )}
+
                   {/* Select Crop Master */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
@@ -492,16 +555,25 @@ export default function CropManagementPage() {
                   <div className="flex items-center gap-3 pt-2">
                     <button
                       type="button"
+                      disabled={isSubmitting}
                       onClick={() => setShowAddModal(false)}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition"
+                      className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition disabled:opacity-50"
                     >
                       {t.common.cancel}
                     </button>
                     <button
                       type="submit"
-                      className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/30 transition"
+                      disabled={isSubmitting}
+                      className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs font-bold shadow-md shadow-emerald-600/30 transition flex items-center justify-center gap-2"
                     >
-                      {t.cropManagement.saveCrop}
+                      {isSubmitting ? (
+                        <>
+                          <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                          <span>{language === "mr" ? "जतन होत आहे..." : "Saving..."}</span>
+                        </>
+                      ) : (
+                        <span>{t.cropManagement.saveCrop}</span>
+                      )}
                     </button>
                   </div>
                 </form>

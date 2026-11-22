@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CROP_MASTER_LIST } from "@/lib/agriServicesData";
 import { RTDB_BASE_URL } from "@/lib/firebaseAdmin";
-import { getUserProfile } from "@/lib/firebaseService";
+import { getUserProfile, saveUserProfile } from "@/lib/firebaseService";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -232,6 +232,30 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // Ensure user crops list is loaded first so existing records are preserved
+    if (!userCropsDb[uid] || userCropsDb[uid].length === 0) {
+      try {
+        const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
+          signal: AbortSignal.timeout(2000)
+        });
+        if (res.ok) {
+          const remoteCrops = await res.json();
+          if (Array.isArray(remoteCrops) && remoteCrops.length > 0) {
+            userCropsDb[uid] = remoteCrops;
+          }
+        }
+      } catch {}
+
+      if (!userCropsDb[uid] || userCropsDb[uid].length === 0) {
+        const profile = await getUserProfile(uid);
+        userCropsDb[uid] = generateCropsFromUserProfile(
+          uid,
+          profile?.crops || ["Cotton", "Soybean"],
+          profile?.acres || 7
+        );
+      }
+    }
+
     const newRecord: UserCropRecord = {
       id: `crop-${Date.now()}`,
       cropId: body.cropId || body.cropName.toLowerCase().replace(/[^a-z]/g, ""),
@@ -247,23 +271,46 @@ export async function POST(req: NextRequest) {
       createdAt: new Date().toISOString()
     };
 
-    if (!userCropsDb[uid]) {
-      userCropsDb[uid] = [];
-    }
     userCropsDb[uid].unshift(newRecord);
 
     // Sync to Firebase Realtime Database
-    fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(userCropsDb[uid])
-    }).catch(() => {});
+    try {
+      await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(userCropsDb[uid])
+      });
+    } catch (rtdbErr) {
+      console.warn("RTDB crops save warning:", rtdbErr);
+    }
+
+    // Synchronize new crop to user profile so Dashboard and Farm Action Agent recognize it immediately
+    let updatedProfile = null;
+    try {
+      const profile = await getUserProfile(uid);
+      const cropCleanName = body.cropId
+        ? (body.cropId.charAt(0).toUpperCase() + body.cropId.slice(1))
+        : (body.cropName.split(" ")[0] || "Crop");
+      const existingCrops = profile.crops || [];
+      if (!existingCrops.some((c) => c.toLowerCase() === cropCleanName.toLowerCase())) {
+        const updatedCrops = [...existingCrops, cropCleanName];
+        updatedProfile = await saveUserProfile(uid, {
+          crops: updatedCrops,
+          acres: Math.max(profile.acres, (profile.acres || 5) + (Number(body.area) || 1))
+        });
+      } else {
+        updatedProfile = profile;
+      }
+    } catch (profileErr) {
+      console.warn("Profile sync warning for added crop:", profileErr);
+    }
 
     return NextResponse.json({
       success: true,
       message: "Crop added successfully",
       crop: newRecord,
-      crops: userCropsDb[uid]
+      crops: userCropsDb[uid],
+      profile: updatedProfile
     });
   } catch (error) {
     console.error("POST /api/crops error:", error);
@@ -280,6 +327,18 @@ export async function DELETE(req: NextRequest) {
 
     if (!id) {
       return NextResponse.json({ success: false, error: "Missing crop id" }, { status: 400 });
+    }
+
+    if (!userCropsDb[uid] || userCropsDb[uid].length === 0) {
+      try {
+        const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
+          signal: AbortSignal.timeout(2000)
+        });
+        if (res.ok) {
+          const remote = await res.json();
+          if (Array.isArray(remote)) userCropsDb[uid] = remote;
+        }
+      } catch {}
     }
 
     if (userCropsDb[uid]) {

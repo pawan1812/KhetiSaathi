@@ -22,6 +22,52 @@ import {
   type MobileFarmAction,
 } from "../services/farmActionService";
 
+export interface MobileCropItem {
+  id: string;
+  name: { mr: string; hi: string; en: string };
+  variety: string;
+  acres: number;
+  sowingDate: string;
+  daysAfterSowing: number;
+  stage: { mr: string; hi: string; en: string };
+  progress: number;
+  icon: string;
+}
+
+const DEFAULT_CROPS: MobileCropItem[] = [
+  {
+    id: "crop-1",
+    name: { mr: "कापूस", hi: "कपास", en: "Cotton" },
+    variety: "Bt BG-II",
+    acres: 5,
+    sowingDate: "2025-11-20",
+    daysAfterSowing: 50,
+    stage: { mr: "पाते व फुलोरा अवस्था", hi: "कली एवं फूल अवस्था", en: "Squaring & Flowering" },
+    progress: 45,
+    icon: "🌱"
+  },
+  {
+    id: "crop-2",
+    name: { mr: "सोयाबीन", hi: "सोयाबीन", en: "Soybean" },
+    variety: "JS-335",
+    acres: 3,
+    sowingDate: "2025-12-05",
+    daysAfterSowing: 35,
+    stage: { mr: "शाकीय वाढ अवस्था", hi: "वानस्पतिक बढ़वार", en: "Vegetative Branching" },
+    progress: 35,
+    icon: "🌿"
+  }
+];
+
+const PRESET_CROPS = [
+  { id: "cotton", name: { mr: "कापूस", hi: "कपास", en: "Cotton" }, variety: "Bt BG-II", icon: "🌱", stage: { mr: "फुलोरा अवस्था", hi: "फूल अवस्था", en: "Flowering" } },
+  { id: "soybean", name: { mr: "सोयाबीन", hi: "सोयाबीन", en: "Soybean" }, variety: "JS-335", icon: "🌿", stage: { mr: "शेंगा भरणे", hi: "फली विकास", en: "Pod Development" } },
+  { id: "onion", name: { mr: "कांदा", hi: "प्याज", en: "Onion" }, variety: "Bhima Kiran", icon: "🧅", stage: { mr: "कंद फुगवण", hi: "कंद वृद्धि", en: "Bulb Enlargement" } },
+  { id: "wheat", name: { mr: "गहू", hi: "गेहूं", en: "Wheat" }, variety: "HD-2967", icon: "🌾", stage: { mr: "ओंबी भरणे", hi: "बाली भराव", en: "Heading & Grain" } },
+  { id: "sugarcane", name: { mr: "ऊस", hi: "गन्ना", en: "Sugarcane" }, variety: "Co-0238", icon: "🎋", stage: { mr: "कांड्या वाढ", hi: "बढ़वार", en: "Grand Growth" } },
+  { id: "tomato", name: { mr: "टोमॅटो", hi: "टमाटर", en: "Tomato" }, variety: "Abhinav Hybrid", icon: "🍅", stage: { mr: "फळ धारणा", hi: "फल विकास", en: "Fruit Setting" } },
+];
+
 interface SmartAgriService {
   id: string;
   icon: keyof typeof Ionicons.glyphMap;
@@ -322,6 +368,30 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
   const [actionActed, setActionActed] = useState<boolean | null>(null);
   const [speakingAction, setSpeakingAction] = useState(false);
 
+  // Registered Crops State
+  const [cropsList, setCropsList] = useState<MobileCropItem[]>(DEFAULT_CROPS);
+  const [showAddCropModal, setShowAddCropModal] = useState(false);
+  const [selectedCropIndex, setSelectedCropIndex] = useState(0);
+  const [selectedAcres, setSelectedAcres] = useState(3);
+  const [selectedDas, setSelectedDas] = useState(30);
+
+  const handleSaveNewCrop = () => {
+    const preset = PRESET_CROPS[selectedCropIndex];
+    const newCrop: MobileCropItem = {
+      id: `crop-${Date.now()}`,
+      name: preset.name,
+      variety: preset.variety,
+      acres: selectedAcres,
+      sowingDate: new Date(Date.now() - selectedDas * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+      daysAfterSowing: selectedDas,
+      stage: preset.stage,
+      progress: Math.min(100, Math.round((selectedDas / 120) * 100)),
+      icon: preset.icon,
+    };
+    setCropsList([newCrop, ...cropsList]);
+    setShowAddCropModal(false);
+  };
+
   useEffect(() => {
     setLoadingAction(true);
     fetchMobileFarmAction("user-001", language)
@@ -586,6 +656,64 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
             </View>
           </>
         )}
+      </View>
+
+      {/* ── MY REGISTERED CROPS & PLOTS SECTION ── */}
+      <View style={styles.cropsCard}>
+        <View style={styles.cropsHeader}>
+          <View style={styles.cropsHeaderTitleRow}>
+            <View style={styles.cropsIconBadge}>
+              <Ionicons name="leaf" size={16} color="#22c55e" />
+            </View>
+            <View>
+              <Text style={styles.cropsTitle}>
+                {language === "mr" ? "माझी नोंदणीकृत पिके" : language === "hi" ? "मेरी पंजीकृत फसलें" : "My Cultivated Crops"}
+              </Text>
+              <Text style={styles.cropsSubtitle}>
+                {cropsList.length} {language === "mr" ? "पिके शेतात सक्रिय" : language === "hi" ? "फसलें सक्रिय" : "Crops Active"}
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity
+            style={styles.addCropBtn}
+            onPress={() => setShowAddCropModal(true)}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="add" size={16} color="#ffffff" />
+            <Text style={styles.addCropBtnText}>
+              {language === "mr" ? "नवीन पीक" : language === "hi" ? "फसल जोड़ें" : "Add Crop"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Crops Horizontal Scroll */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.cropsScroll}>
+          {cropsList.map((crop) => (
+            <View key={crop.id} style={styles.cropCardItem}>
+              <View style={styles.cropCardTop}>
+                <Text style={styles.cropEmoji}>{crop.icon}</Text>
+                <View style={styles.cropInfoCol}>
+                  <Text style={styles.cropItemName}>{crop.name[language]}</Text>
+                  <Text style={styles.cropItemVariety}>
+                    {crop.variety} · {crop.acres} {language === "mr" ? "एकर" : language === "hi" ? "एकड़" : "Acres"}
+                  </Text>
+                </View>
+              </View>
+
+              <View style={styles.cropStageRow}>
+                <View style={styles.cropStageBadge}>
+                  <Text style={styles.cropStageBadgeText}>{crop.stage[language]}</Text>
+                </View>
+                <Text style={styles.cropDasText}>{crop.daysAfterSowing} DAS</Text>
+              </View>
+
+              {/* Progress bar */}
+              <View style={styles.cropProgressTrack}>
+                <View style={[styles.cropProgressFill, { width: `${crop.progress}%` }]} />
+              </View>
+            </View>
+          ))}
+        </ScrollView>
       </View>
 
       {/* ── 1-TAP EMERGENCY CALL CENTER HELPLINE STRIP ── */}
@@ -1043,6 +1171,119 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
                 </TouchableOpacity>
               </>
             )}
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── ADD NEW CROP MODAL ── */}
+      <Modal
+        visible={showAddCropModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowAddCropModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.addCropModalContent}>
+            {/* Modal Header */}
+            <View style={styles.modalHeader}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                <View style={styles.cropsIconBadge}>
+                  <Ionicons name="leaf" size={18} color="#22c55e" />
+                </View>
+                <Text style={styles.modalTitle}>
+                  {language === "mr" ? "नवीन पीक जोडा" : language === "hi" ? "नई फसल जोड़ें" : "Add New Crop"}
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setShowAddCropModal(false)}>
+                <Ionicons name="close-circle" size={24} color="#94a3b8" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Select Crop */}
+            <Text style={styles.modalLabel}>
+              {language === "mr" ? "१. पीक निवडा (Select Crop):" : language === "hi" ? "1. फसल चुनें:" : "1. Choose Crop:"}
+            </Text>
+            <View style={styles.presetCropGrid}>
+              {PRESET_CROPS.map((pc, idx) => {
+                const isSelected = selectedCropIndex === idx;
+                return (
+                  <TouchableOpacity
+                    key={pc.id}
+                    style={[styles.presetCropBtn, isSelected && styles.presetCropBtnSelected]}
+                    onPress={() => setSelectedCropIndex(idx)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={{ fontSize: 18 }}>{pc.icon}</Text>
+                    <Text style={[styles.presetCropBtnText, isSelected && styles.presetCropBtnTextSelected]}>
+                      {pc.name[language]}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Select Area */}
+            <Text style={styles.modalLabel}>
+              {language === "mr" ? "२. क्षेत्र (एकर):" : language === "hi" ? "2. खेत का आकार (एकड़):" : "2. Farm Area (Acres):"}
+            </Text>
+            <View style={styles.chipsRow}>
+              {[1, 2, 3, 5, 8, 10].map((ac) => {
+                const isSelected = selectedAcres === ac;
+                return (
+                  <TouchableOpacity
+                    key={ac}
+                    style={[styles.chipBtn, isSelected && styles.chipBtnSelected]}
+                    onPress={() => setSelectedAcres(ac)}
+                  >
+                    <Text style={[styles.chipBtnText, isSelected && styles.chipBtnTextSelected]}>
+                      {ac} {language === "mr" ? "एकर" : "Acre"}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Sowing Period */}
+            <Text style={styles.modalLabel}>
+              {language === "mr" ? "३. पेरणी कधी झाली (दिवस):" : language === "hi" ? "3. बुवाई का समय (दिन):" : "3. Days After Sowing (DAS):"}
+            </Text>
+            <View style={styles.chipsRow}>
+              {[15, 30, 45, 60, 90].map((d) => {
+                const isSelected = selectedDas === d;
+                return (
+                  <TouchableOpacity
+                    key={d}
+                    style={[styles.chipBtn, isSelected && styles.chipBtnSelected]}
+                    onPress={() => setSelectedDas(d)}
+                  >
+                    <Text style={[styles.chipBtnText, isSelected && styles.chipBtnTextSelected]}>
+                      {d} {language === "mr" ? "दिवस" : "DAS"}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {/* Action Buttons */}
+            <View style={styles.modalActionRow}>
+              <TouchableOpacity
+                style={styles.cancelBtn}
+                onPress={() => setShowAddCropModal(false)}
+              >
+                <Text style={styles.cancelBtnText}>
+                  {language === "mr" ? "रद्द करा" : language === "hi" ? "रद्द" : "Cancel"}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.saveCropBtn}
+                onPress={handleSaveNewCrop}
+              >
+                <Ionicons name="checkmark-circle" size={18} color="#ffffff" />
+                <Text style={styles.saveCropBtnText}>
+                  {language === "mr" ? "पीक जतन करा" : language === "hi" ? "फसल सहेजें" : "Save Crop"}
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>
@@ -1832,5 +2073,230 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(34, 197, 94, 0.15)",
     borderWidth: 1,
     borderColor: "#22c55e",
+  },
+  // Crops Card Styles
+  cropsCard: {
+    backgroundColor: "rgba(10, 24, 18, 0.85)",
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.25)",
+  },
+  cropsHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  cropsHeaderTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  cropsIconBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 10,
+    backgroundColor: "rgba(34, 197, 94, 0.15)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cropsTitle: {
+    color: "#f0fdf4",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  cropsSubtitle: {
+    color: "#86efac",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  addCropBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "#16a34a",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+  },
+  addCropBtnText: {
+    color: "#ffffff",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  cropsScroll: {
+    gap: 10,
+  },
+  cropCardItem: {
+    width: 190,
+    backgroundColor: "#0d281a",
+    borderRadius: 14,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.2)",
+    gap: 8,
+  },
+  cropCardTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  cropEmoji: {
+    fontSize: 24,
+  },
+  cropInfoCol: {
+    flex: 1,
+  },
+  cropItemName: {
+    color: "#ffffff",
+    fontSize: 13,
+    fontWeight: "bold",
+  },
+  cropItemVariety: {
+    color: "#94a3b8",
+    fontSize: 10,
+    fontWeight: "600",
+  },
+  cropStageRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  cropStageBadge: {
+    backgroundColor: "rgba(34, 197, 94, 0.18)",
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.3)",
+  },
+  cropStageBadgeText: {
+    color: "#86efac",
+    fontSize: 9,
+    fontWeight: "bold",
+  },
+  cropDasText: {
+    color: "#94a3b8",
+    fontSize: 10,
+    fontWeight: "bold",
+  },
+  cropProgressTrack: {
+    height: 4,
+    backgroundColor: "#1e3a2b",
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  cropProgressFill: {
+    height: "100%",
+    backgroundColor: "#22c55e",
+    borderRadius: 2,
+  },
+
+  // Add Crop Modal Styles
+  addCropModalContent: {
+    backgroundColor: "#0f2318",
+    borderRadius: 20,
+    padding: 18,
+    width: "100%",
+    maxWidth: 380,
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.3)",
+    gap: 12,
+  },
+  modalLabel: {
+    color: "#86efac",
+    fontSize: 12,
+    fontWeight: "bold",
+    marginTop: 4,
+  },
+  presetCropGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  presetCropBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: "#163324",
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.2)",
+  },
+  presetCropBtnSelected: {
+    backgroundColor: "#16a34a",
+    borderColor: "#22c55e",
+  },
+  presetCropBtnText: {
+    color: "#cbd5e1",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  presetCropBtnTextSelected: {
+    color: "#ffffff",
+    fontWeight: "bold",
+  },
+  chipsRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  chipBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
+    backgroundColor: "#163324",
+    borderWidth: 1,
+    borderColor: "rgba(34, 197, 94, 0.2)",
+  },
+  chipBtnSelected: {
+    backgroundColor: "#22c55e",
+    borderColor: "#86efac",
+  },
+  chipBtnText: {
+    color: "#cbd5e1",
+    fontSize: 11,
+    fontWeight: "600",
+  },
+  chipBtnTextSelected: {
+    color: "#052e16",
+    fontWeight: "bold",
+  },
+  modalActionRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 6,
+  },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: "#1e293b",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelBtnText: {
+    color: "#94a3b8",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+  saveCropBtn: {
+    flex: 2,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: "#16a34a",
+  },
+  saveCropBtnText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "bold",
   },
 });
