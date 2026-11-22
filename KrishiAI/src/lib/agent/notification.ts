@@ -68,3 +68,4 @@ export async function sendMessage(
 export function getRecentDeliveries(): DeliveryLog[] {
   return [...deliveryLogs];
 }
+

@@ -177,9 +177,15 @@ export default function MarketPage() {
         {/* Header with Title and Commodity Dropdown */}
         <motion.div variants={item} className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
-              {t.market.title}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-extrabold text-[var(--text-primary)] tracking-tight">
+                {t.market.title}
+              </h1>
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                24h Agmarknet Live
+              </span>
+            </div>
             <p className="text-sm text-[var(--text-secondary)] mt-0.5">
               {t.market.subtitle}
             </p>

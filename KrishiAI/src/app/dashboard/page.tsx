@@ -110,6 +110,10 @@ export default function Dashboard() {
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     📍 {user?.village || "Farm"}, {user?.district || "District"}, {user?.state || "State"}
                   </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/20 inline-flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    24h Live Sync
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 mt-2 flex-wrap">
                   <span className="text-xs font-bold text-[var(--text-muted)]">

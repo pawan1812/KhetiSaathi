@@ -583,3 +583,4 @@ export function setMandiPriceProvider(provider: MandiPriceProvider) {
 export async function get_mandi_price(crop: string, district?: string): Promise<MandiPriceResult> {
   return currentMandiProvider.getPrice(crop, district);
 }
+

@@ -297,3 +297,4 @@ export default function TodayFarmActionCard({ uid }: { uid?: string }) {
     </motion.div>
   );
 }
+

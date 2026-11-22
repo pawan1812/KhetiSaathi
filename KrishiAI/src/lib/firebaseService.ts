@@ -1,5 +1,5 @@
-import { adminDb, adminRtdb, RTDB_BASE_URL } from "./firebaseAdmin";
-import { DEMO_USERS, type DemoUser } from "./userAuth";
+import { adminDb, adminRtdb, RTDB_BASE_URL } from "./firebaseAdmin.ts";
+import { DEMO_USERS, type DemoUser } from "./userAuth.ts";
 
 export interface UserExpense {
   id: string;

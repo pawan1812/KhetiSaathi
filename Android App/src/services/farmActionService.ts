@@ -66,3 +66,4 @@ export async function fetchMobileFarmAction(
     reason: "ऑफलाइन प्रमाणित सुरक्षित शेती सल्ला."
   };
 }
+

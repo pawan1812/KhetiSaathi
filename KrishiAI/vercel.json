@@ -28,6 +28,10 @@
     {
       "path": "/api/cron/farm-action",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/data-sync",
+      "schedule": "0 1 * * *"
     }
   ]
 }

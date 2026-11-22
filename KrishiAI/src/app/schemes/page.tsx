@@ -1,9 +1,9 @@
 "use client";
 import AppShell from "@/components/layout/AppShell";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { schemes } from "@/lib/mockData";
-import { FileText, ExternalLink, Clock, ChevronDown, ChevronUp, CheckCircle2, AlertTriangle, Filter, Search, Shield, Zap } from "lucide-react";
+import { schemes as initialSchemes } from "@/lib/mockData";
+import { FileText, ExternalLink, Clock, ChevronDown, ChevronUp, CheckCircle2, AlertTriangle, Filter, Search, Shield, Zap, RefreshCw } from "lucide-react";
 import { useAppStore } from "@/lib/store";
 import { getTranslation } from "@/lib/translations";
 
@@ -22,8 +22,22 @@ export default function SchemesPage() {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [schemesList, setSchemesList] = useState(initialSchemes);
+  const [isLiveSynced, setIsLiveSynced] = useState(false);
   const { language } = useAppStore();
   const t = getTranslation(language);
+
+  useEffect(() => {
+    fetch("/api/schemes")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.schemes) && data.schemes.length > 0) {
+          setSchemesList(data.schemes);
+          setIsLiveSynced(true);
+        }
+      })
+      .catch((e) => console.warn("Failed to load live schemes:", e));
+  }, []);
 
   const categories = [
     { key: "All", label: language === "mr" ? "सर्व" : language === "hi" ? "सभी" : "All" },
@@ -34,7 +48,7 @@ export default function SchemesPage() {
     { key: "Emergency", label: language === "mr" ? "आपत्कालीन" : language === "hi" ? "आपातकालीन" : "Emergency" },
   ];
 
-  const filtered = schemes.filter((s) => {
+  const filtered = schemesList.filter((s) => {
     const matchFilter = filter === "All" || s.type.toLowerCase().includes(filter.toLowerCase()) || s.category === filter.toLowerCase();
     const matchSearch = s.name.toLowerCase().includes(search.toLowerCase());
     return matchFilter && matchSearch;
@@ -43,9 +57,17 @@ export default function SchemesPage() {
   return (
     <AppShell>
       <motion.div variants={container} initial="hidden" animate="show" className="space-y-6">
-        <motion.div variants={item}>
-          <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t.schemes.title}</h1>
-          <p className="text-sm text-[var(--text-secondary)]">{t.schemes.subtitle}</p>
+        <motion.div variants={item} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold text-[var(--text-primary)]">{t.schemes.title}</h1>
+            <p className="text-sm text-[var(--text-secondary)]">{t.schemes.subtitle}</p>
+          </div>
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              {isLiveSynced ? "24h Live Synced" : "Official Registry"}
+            </span>
+          </div>
         </motion.div>
 
         {/* Emergency Scheme Alert */}
@@ -94,7 +116,10 @@ export default function SchemesPage() {
         {/* Schemes List */}
         <div className="space-y-3">
           {filtered.map((scheme) => {
-            const daysLeft = getDaysRemaining(scheme.deadline);
+            const daysLeft =
+              (scheme as any).daysRemaining !== undefined
+                ? (scheme as any).daysRemaining
+                : getDaysRemaining(scheme.deadline);
             const isExpanded = expanded === scheme.id;
             const isEmergency = scheme.id === "emergency_fert";
 
