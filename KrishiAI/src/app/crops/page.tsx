@@ -116,8 +116,21 @@ export default function CropManagementPage() {
         })
       });
 
-      const data = await res.json();
-      if (data.success && data.crops) {
+      const text = await res.text();
+      let data: any = null;
+      try {
+        data = JSON.parse(text);
+      } catch (parseErr) {
+        throw new Error(
+          language === "mr"
+            ? "सर्व्हरवरून वैध प्रतिसाद मिळाला नाही. कृपया पुन्हा प्रयत्न करा."
+            : language === "hi"
+            ? "सर्वर से उचित प्रतिक्रिया नहीं मिली। कृपया पुनः प्रयास करें।"
+            : "Server returned an invalid response. Please retry."
+        );
+      }
+
+      if (data && data.success && data.crops) {
         setCrops(data.crops);
         setShowAddModal(false);
 

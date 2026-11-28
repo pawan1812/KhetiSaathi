@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (type && type !== "all") {
-      list = list.filter((w) => w.type.toLowerCase().includes(type));
+      list = list.filter((w) => w.type.toLowerCase().includes(type.toLowerCase()));
     }
 
     if (query) {

@@ -149,7 +149,7 @@ export const REAL_APMC_MANDIS: APMCMandi[] = [
     state: "Maharashtra",
     lat: 21.1822,
     lon: 79.1415,
-    phone: "+91 712 2680231",
+    phone: "1800-233-0244 (MSAMB Toll-Free)",
     commodities: {
       cotton: { name: "Raw Cotton (BT Cotton)", nameHi: "कपास (बीटी)", nameMr: "कापूस (मध्यम धागा)", cropKey: "cotton", modalPrice: 7350, minPrice: 6900, maxPrice: 7750, msp: 7121, unit: "per quintal", arrivalsQtl: 18500, tradeDate: "Today", trendPct: 2.8, grade: "Shankar-6" },
       soybean: { name: "Yellow Soybean (JS-335)", nameHi: "पीला सोयाबीन", nameMr: "पिवळा सोयाबीन", cropKey: "soybean", modalPrice: 4790, minPrice: 4450, maxPrice: 5020, msp: 4892, unit: "per quintal", arrivalsQtl: 21400, tradeDate: "Today", trendPct: 1.6, grade: "FAQ" },

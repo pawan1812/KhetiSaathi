@@ -19,6 +19,8 @@ import WeatherScreen from "./src/screens/WeatherScreen";
 import CalculatorScreen from "./src/screens/CalculatorScreen";
 import SchemesScreen from "./src/screens/SchemesScreen";
 import ChatScreen from "./src/screens/ChatScreen";
+import AuthScreen from "./src/screens/AuthScreen";
+import { getActiveFarmer, logoutFarmer, FarmerUser } from "./src/services/authService";
 
 export type TabKey =
   | "home"
@@ -32,8 +34,23 @@ export type TabKey =
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("home");
   const [language, setLanguage] = useState<Language>("mr");
+  const [currentFarmer, setCurrentFarmer] = useState<FarmerUser | null>(() => getActiveFarmer());
 
   const t = TRANSLATIONS[language];
+
+  // If user is not logged in, show Auth / Login Screen
+  if (!currentFarmer) {
+    return (
+      <SafeAreaView style={styles.safeContainer}>
+        <ExpoStatusBar style="light" />
+        <AuthScreen
+          language={language}
+          onLanguageChange={setLanguage}
+          onLoginSuccess={(user) => setCurrentFarmer(user)}
+        />
+      </SafeAreaView>
+    );
+  }
 
   const renderActiveScreen = () => {
     switch (activeTab) {
@@ -110,6 +127,34 @@ export default function App() {
     <SafeAreaView style={styles.safeContainer}>
       <ExpoStatusBar style="light" />
       <View style={styles.container}>
+        {/* Farmer Profile Status Header */}
+        <View style={styles.farmerTopBar}>
+          <View style={styles.farmerInfoWrap}>
+            <Text style={styles.farmerAvatar}>{currentFarmer.avatar}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.farmerNameText} numberOfLines={1}>
+                {currentFarmer.name}
+              </Text>
+              <Text style={styles.farmerSubText} numberOfLines={1}>
+                📍 {currentFarmer.district} • {currentFarmer.acres} एकर ({currentFarmer.crops.join(", ")})
+              </Text>
+            </View>
+          </View>
+          <TouchableOpacity
+            style={styles.logoutBtn}
+            onPress={() => {
+              logoutFarmer();
+              setCurrentFarmer(null);
+            }}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="log-out-outline" size={15} color="#fca5a5" />
+            <Text style={styles.logoutText}>
+              {language === "mr" ? "बदला" : language === "hi" ? "बदलें" : "Switch"}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         {/* Screen Content */}
         <View style={styles.screenWrapper}>{renderActiveScreen()}</View>
 
@@ -240,6 +285,51 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#06130d",
+  },
+  farmerTopBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#0d2618",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: "#1e3a2b",
+    gap: 8,
+  },
+  farmerInfoWrap: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  farmerAvatar: {
+    fontSize: 20,
+  },
+  farmerNameText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: "#ffffff",
+  },
+  farmerSubText: {
+    fontSize: 10,
+    color: "#86efac",
+  },
+  logoutBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#7f1d1d30",
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#ef444440",
+    gap: 4,
+  },
+  logoutText: {
+    fontSize: 11,
+    fontWeight: "bold",
+    color: "#fca5a5",
   },
   screenWrapper: {
     flex: 1,

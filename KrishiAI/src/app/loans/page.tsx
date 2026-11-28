@@ -142,6 +142,77 @@ export default function LoansPage() {
           </div>
         </motion.div>
 
+        {/* Dynamic Scale of Finance (पीककर्ज मर्यादा दर) Card */}
+        <motion.div variants={item} className="rounded-2xl bg-gradient-to-r from-emerald-950 via-teal-900 to-emerald-900 text-white p-5 border border-emerald-500/30 shadow-xl space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-xs uppercase font-extrabold tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                {language === "mr" ? "जिल्हा मध्यवर्ती बँक — पीककर्ज दर (Scale of Finance)" : language === "hi" ? "जिला केंद्रीय बैंक — फसल ऋण दर (Scale of Finance)" : "District Central Co-op Bank — Scale of Finance"}
+              </span>
+              <h3 className="text-lg font-bold mt-2">
+                {language === "mr"
+                  ? `${profile.name} यांच्या ${acres} एकर जमिनीनुसार पीककर्ज पात्रता`
+                  : language === "hi"
+                  ? `${profile.name} के ${acres} एकड़ भूमि अनुसार ऋण पात्रता`
+                  : `Tailored Crop Loan Limit for ${profile.name} (${acres} Acres)`}
+              </h3>
+            </div>
+            <div className="bg-black/30 backdrop-blur-md px-4 py-2.5 rounded-xl border border-white/10 text-right">
+              <span className="text-[11px] text-emerald-300 block">
+                {language === "mr" ? "एकूण संभाव्य मर्यादा" : language === "hi" ? "कुल संभावित सीमा" : "Total Potential Limit"}
+              </span>
+              <span className="text-2xl font-black text-emerald-400">
+                {formatCurrency(Math.max(150000, Math.round(acres * 38000)))}
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div className="bg-white/5 rounded-xl p-3 border border-white/10">
+              <span className="text-neutral-400 block mb-1">
+                {language === "mr" ? "डॉ. पंजाबराव देशमुख योजना" : "Dr. Punjabrao Deshmukh Scheme"}
+              </span>
+              <p className="font-bold text-emerald-300 text-sm">
+                {language === "mr" ? "०% व्याज (३ लाखांपर्यंत)" : "0% Net Interest (up to ₹3L)"}
+              </p>
+              <p className="text-[10px] text-neutral-300 mt-0.5">
+                {language === "mr" ? "वेळेत परतफेड केल्यास संपूर्ण व्याजमाफी" : "100% interest rebate on timely repayment"}
+              </p>
+            </div>
+            <div className="bg-white/5 rounded-xl p-3 border border-white/10">
+              <span className="text-neutral-400 block mb-1">
+                {language === "mr" ? "विनातारण कर्ज (Zero Collateral)" : "Zero Collateral Limit"}
+              </span>
+              <p className="font-bold text-amber-300 text-sm">
+                {formatCurrency(160000)}
+              </p>
+              <p className="text-[10px] text-neutral-300 mt-0.5">
+                {language === "mr" ? "कोणतीही स्थावर मालमत्ता तारण न ठेवता" : "RBI guideline without land hypothecation"}
+              </p>
+            </div>
+            <div className="bg-white/5 rounded-xl p-3 border border-white/10 flex flex-col justify-between">
+              <div>
+                <span className="text-neutral-400 block mb-1">
+                  {language === "mr" ? "कॅल्क्युलेटरमध्ये वापरा" : "Quick Action"}
+                </span>
+                <p className="font-bold text-white text-xs">
+                  {language === "mr" ? "ईएमआय व व्याज तपासा" : "Simulate in Calculator"}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  const calculated = Math.min(1000000, Math.max(50000, Math.round(acres * 38000)));
+                  setLoanAmount(calculated);
+                  setInterestRate(0); // 0% under Dr. Punjabrao Deshmukh subvention
+                }}
+                className="mt-2 w-full py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-[11px] transition"
+              >
+                {language === "mr" ? "०% व्याजाने मोजा ➔" : "Calculate at 0% Interest ➔"}
+              </button>
+            </div>
+          </div>
+        </motion.div>
+
         {/* Loan Options */}
         <motion.div variants={item}>
           <h2 className="text-lg font-bold text-[var(--text-primary)] mb-3">

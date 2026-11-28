@@ -121,6 +121,36 @@ export default function ChcLocatorPage() {
         </div>
       </div>
 
+      {/* Future Aspect / In-Progress Banner */}
+      <div className="rounded-2xl bg-amber-500/10 border border-amber-500/30 p-4 md:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
+            <Wrench className="w-5 h-5 animate-pulse" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs uppercase font-extrabold tracking-wider px-2 py-0.5 rounded bg-amber-500 text-black">
+                {language === "mr" ? "प्रगतीपथावर (Future Service)" : language === "hi" ? "प्रगति पर (Future Service)" : "Coming Soon / Under Development"}
+              </span>
+              <span className="text-xs text-amber-700 dark:text-amber-300 font-semibold">
+                {language === "mr" ? "डिजिटल स्लॉट बुकिंग व जीपीएस ट्रॅकिंग लवकरच" : language === "hi" ? "डिजिटल स्लॉट बुकिंग और जीपीएस ट्रैकिंग जल्द ही" : "Direct GPS Telematics & App Booking in Progress"}
+              </span>
+            </div>
+            <p className="text-xs md:text-sm text-neutral-700 dark:text-neutral-300 mt-1 leading-relaxed">
+              {language === "mr"
+                ? "हे केंद्र महाराष्ट्र शासन व SMAM पोर्टलशी जोडण्याचे काम सुरू आहे. सध्या तुम्ही खाली दिलेल्या केंद्रांवर संपर्क करून यंत्रे थेट आरक्षित करू शकता."
+                : language === "hi"
+                ? "यह सेवा महाराष्ट्र सरकार व SMAM पोर्टल से सीधे जोड़ी जा रही है। वर्तमान में आप नीचे दिए गए ऑपरेटरों को सीधे फोन करके बुकिंग कर सकते हैं।"
+                : "Live automated booking and telematics are under active integration with SMAM & MahaDBT. You can currently browse verified rates and contact local operators directly via phone below."}
+            </p>
+          </div>
+        </div>
+        <div className="shrink-0 flex items-center gap-2 text-xs font-bold text-amber-700 dark:text-amber-400 bg-amber-500/15 px-3 py-1.5 rounded-lg border border-amber-500/30">
+          <Clock className="w-4 h-4" />
+          <span>v2.2 Integration</span>
+        </div>
+      </div>
+
       {/* Search and Filters */}
       <div className="bg-white dark:bg-neutral-900 rounded-3xl p-6 shadow-xl border border-neutral-200 dark:border-neutral-800 space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

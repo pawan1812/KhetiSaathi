@@ -1231,6 +1231,106 @@ export const GOVT_SCHEMES_DB: AgriScheme[] = [
     officialLink: "https://mahadbt.maharashtra.gov.in/",
     isPoCRA: true,
     status: "Active"
+  },
+  {
+    id: "dr-punjabrao-interest-waiver",
+    title: {
+      en: "Dr. Punjabrao Deshmukh Interest Concession Scheme (0% Crop Loan)",
+      mr: "डॉ. पंजाबराव देशमुख व्याज सवलत योजना (शून्य टक्के पीक कर्ज)",
+      hi: "डॉ. पंजाबराव देशमुख ब्याज रियायत योजना (0% फसली ऋण)"
+    },
+    department: "Department of Co-operation, Marketing and Textiles, Maharashtra",
+    subsidyPercentage: "100% Interest Rebate",
+    maxSubsidyAmount: "Full interest rebate up to ₹3,00,000",
+    description: {
+      en: "Maharashtra Govt provides 3% additional interest incentive along with Central Govt 3% prompt repayment subvention. Farmers repaying short-term crop loans up to ₹3 Lakhs within due date get effective 0% interest.",
+      mr: "वेळेत पीककर्ज फेडणाऱ्या शेतकऱ्यांना ३ लाख रुपयांपर्यंतच्या कर्जावर केंद्र व राज्य शासनाकडून १००% व्याज परतावा मिळून शून्य टक्के व्याजाने कर्ज उपलब्ध होते.",
+      hi: "समय पर फसली ऋण चुकाने वाले किसानों को ₹3 लाख तक के ऋण पर 0% शुद्ध ब्याज दर।"
+    },
+    eligibility: [
+      "Farmers availing short-term crop loan from Primary Agricultural Co-op Societies (PACS) or Commercial / Gramin Banks",
+      "Loan repayment completed on or before prescribed due date (usually June 30)"
+    ],
+    documentsRequired: [
+      "Kisan Credit Card (KCC) Loan Passbook",
+      "7/12 & 8A Land Extract",
+      "Aadhaar-seeded bank account statement showing on-time repayment"
+    ],
+    applicationProcess: {
+      en: "Automatically processed via bank/credit society upon timely repayment. Subvention credited directly to farmer account via DBT.",
+      mr: "बँकेत मुदतीत पीककर्ज भरल्यानंतर बँक थेट सहकार विभागामार्फत व्याज परताव्याची रक्कम थेट शेतकऱ्याच्या खात्यात जमा करते.",
+      hi: "ऋण चुकता करने पर बैंक द्वारा सीधे खाते में ब्याज सब्सिडी क्रेडिट की जाती है।"
+    },
+    officialLink: "https://cooperation.maharashtra.gov.in/",
+    isPoCRA: false,
+    status: "Active"
+  },
+  {
+    id: "gopinath-munde-apghat-vima",
+    title: {
+      en: "Gopinath Munde Shetkari Apghat Suraksha Sanugrah Yojana",
+      mr: "गोपीनाथ मुंडे शेतकरी अपघात सुरक्षा सानुग्रह अनुदान योजना",
+      hi: "गोपीनाथ मुंडे किसान दुर्घटना सुरक्षा योजना"
+    },
+    department: "Agriculture Department, Government of Maharashtra",
+    subsidyPercentage: "100% State Funded",
+    maxSubsidyAmount: "₹2,00,000 per farmer",
+    description: {
+      en: "Comprehensive financial security to registered farmers and family members (age 10-75) in case of accidental death, electric shock, snakebite, tractor accidents or permanent disability.",
+      mr: "शेती करताना विजेचा धक्का, सर्पदंश, ट्रॅक्टर किंवा वाहनांचा अपघात, विहिरीत पडणे इत्यादी कारणांनी मृत्यू किंवा अपंगत्व आल्यास वारसास ₹२ लाखांचे थेट साहाय्य.",
+      hi: "कृषि कार्य के दौरान आकस्मिक दुर्घटना, सर्पदंश या मृत्यु पर पीड़ित किसान परिवार को ₹2,00,000 तक की सहायता।"
+    },
+    eligibility: [
+      "Any family member aged 10 to 75 whose name is on 7/12 or family ration card",
+      "Accident occurred within Maharashtra"
+    ],
+    documentsRequired: [
+      "Police FIR / Spot Panchnama",
+      "Post-Mortem Report / Disability Certificate from Civil Surgeon",
+      "7/12 Land Record copy",
+      "Heir / Nominee Aadhaar and Bank Passbook"
+    ],
+    applicationProcess: {
+      en: "Submit claim form within 30 days of accident to Taluka Agriculture Officer (TAO). Committee sanctions payment within 30 days.",
+      mr: "अपघातानंतर ३० दिवसांच्या आत तालुका कृषी अधिकाऱ्यांकडे (TAO) विहित नमुन्यात अर्ज व पंचनामा सादर करावा.",
+      hi: "दुर्घटना के 30 दिनों के भीतर तहसील कृषि अधिकारी को दावा प्रपत्र जमा करें।"
+    },
+    officialLink: "https://krishi.maharashtra.gov.in/",
+    isPoCRA: false,
+    status: "Active"
+  },
+  {
+    id: "pkvy-natural-farming",
+    title: {
+      en: "Paramparagat Krishi Vikas Yojana & National Mission on Natural Farming",
+      mr: "परंपरागत कृषी विकास योजना (PKVY) व नैसर्गिक शेती अभियान",
+      hi: "परम्परागत कृषि विकास योजना एवं प्राकृतिक खेती मिशन"
+    },
+    department: "Ministry of Agriculture & Farmers Welfare, GoI & State Dept",
+    subsidyPercentage: "100% Grant Support",
+    maxSubsidyAmount: "₹50,000 per hectare (3 years)",
+    description: {
+      en: "Supports cluster-based chemical-free organic farming, biological input preparation (Jeevamrut units), PGS-India certification, packaging, and direct marketing assistance.",
+      mr: "शेतकऱ्यांचे गट स्थापन करून जीवामृत, दशपर्णी अर्क निर्मिती युनिट, पीजीएस सेंद्रिय प्रमाणीकरण आणि ब्रँडिंगसाठी एकरी थेट आर्थिक साहाय्य.",
+      hi: "जैविक और प्राकृतिक खेती अपनाने हेतु 3 वर्षों में ₹50,000 प्रति हेक्टेयर की सीधी सहायता।"
+    },
+    eligibility: [
+      "Individual farmers or Farmer Producer Groups (50+ farmers cluster)",
+      "Willingness to transition 1+ acre to chemical-free natural farming"
+    ],
+    documentsRequired: [
+      "7/12 Land Record",
+      "Aadhaar Card",
+      "Cluster membership resolution / Bank Account"
+    ],
+    applicationProcess: {
+      en: "Apply via Krishi Vigyan Kendra (KVK) or Agriculture Assistant for cluster enrollment on the PGS-India portal.",
+      mr: "स्थानिक कृषी सहाय्यक किंवा केव्हीके (KVK) कडे अर्ज करून शेतकरी गटाची नोंदणी करा.",
+      hi: "कृषि विज्ञान केंद्र या कृषि सहायक से संपर्क कर पीजीएस पोर्टल पर पंजीकरण करें।"
+    },
+    officialLink: "https://pgsindia-ncof.gov.in/",
+    isPoCRA: false,
+    status: "Active"
   }
 ];
 
@@ -1322,6 +1422,88 @@ export const KNOWLEDGE_ARTICLES: KnowledgeArticle[] = [
       {
         heading: "2. Correcting Alkaline Black Soils",
         body: "Soils with pH >8.2 lock up phosphorus and iron. Apply agricultural gypsum @ 500kg/acre and mix Single Super Phosphate (SSP) instead of DAP to supply accessible calcium and sulphur."
+      }
+    ]
+  },
+  {
+    id: "sop-wheat-terminal-heat",
+    title: {
+      en: "Standard Operating Procedure (SOP) for Wheat Terminal Heat & Yellow Rust",
+      mr: "गव्हावरील तांबेरा रोग व उष्णतेच्या लाटेचे शास्त्रीय व्यवस्थापन (SOP)",
+      hi: "गेहूं में पीला रतुआ (तांबेरा) एवं पछुआ गर्मी से बचाव की कार्यप्रणाली (SOP)"
+    },
+    category: "Crop SOP",
+    crop: "Wheat",
+    readTime: "6 min read",
+    publishedDate: "2026-03-27",
+    author: "MPKV Rahuri Wheat Research Station, Niphad",
+    summary: {
+      en: "Preventive protocol for late-season high temperature stress, yellow rust monitoring, and potassium nitrate foliar spray at milky stage.",
+      mr: "गव्हामध्ये दाणे भरताना अचानक वाढणाऱ्या तापमानापासून रक्षण करण्यासाठी ००:००:५० व पोटॅशियम नायट्रेट फवारणी वेळापत्रक.",
+      hi: "दूधिया अवस्था में अचानक तापमान वृद्धि और पीला रतुआ से उत्पादन 30% गिरने से बचाने की प्रमाणित विधि।"
+    },
+    contentSections: [
+      {
+        heading: "1. Terminal Heat Stress Protection",
+        body: "When daytime temperatures breach 32°C during grain filling, apply light sprinkler irrigation during evening hours. Spray Potassium Nitrate (13:00:45) @ 10g/L or 00:00:50 @ 5g/L to improve grain plumping and test weight."
+      },
+      {
+        heading: "2. Yellow Rust (पिवळा तांबेरा) Containment",
+        body: "Inspect leaves for linear bright-yellow stripe pustules. At initial onset, spray Propiconazole 25% EC (1ml/L) with sticker. Avoid excess late nitrogen top-dressing which exacerbates rust."
+      }
+    ]
+  },
+  {
+    id: "sop-drip-fertigation",
+    title: {
+      en: "Micro-Irrigation & Venturi Fertigation Optimization SOP",
+      mr: "ठिबक सिंचन व व्हेंचुरी खत व्यवस्थापन सुधारित कार्यपद्धती (SOP)",
+      hi: "ड्रिप सिंचाई और वेंचुरी द्वारा घुलनशील खाद देने की सटीक विधि (SOP)"
+    },
+    category: "Irrigation",
+    readTime: "7 min read",
+    publishedDate: "2026-03-28",
+    author: "Jain Irrigation Agro-Advisory Division & ICAR-CIAE",
+    summary: {
+      en: "How to eliminate fertilizer wastage by 40%, calibrate inline drip discharge, flush lateral drippers with acid treatment.",
+      mr: "पाण्याची ६०% व खतांची ४०% बचत करणारे व्हेंचुरी खत नियोजन आणि ड्रीपर चोकअप काढण्याची पद्धत.",
+      hi: "ड्रिप सिस्टम में खाद घोलने का सही अनुपात और ड्रिपर की रुकावट दूर करने का तरीका।"
+    },
+    contentSections: [
+      {
+        heading: "1. Fertigation Timing Principle (4-Stage Rule)",
+        body: "Divide irrigation duration into 4 quarters: Q1: Run pure water to build pressure (15 min). Q2 & Q3: Inject fully dissolved 100% water-soluble fertilizer via Venturi (30-40 min). Q4: Flush system with pure water for 15 minutes so no salt crystallizes inside drippers."
+      },
+      {
+        heading: "2. Removing Salt & Algae Clogging",
+        body: "Every 45 days, execute Hydrochloric Acid (commercial grade HCl) treatment @ 1ml/L of water at system pressure, leave in pipes overnight, and flush sub-mains from flush valves next morning."
+      }
+    ]
+  },
+  {
+    id: "sop-natural-farming-jeevamrut",
+    title: {
+      en: "Natural Farming: Zero-Budget Jeevamrut & Dashaparni Ark Preparation",
+      mr: "नैसर्गिक शेती: जिवामृत व दशपर्णी अर्क निर्मिती आणि वापर पद्धती (SOP)",
+      hi: "प्राकृतिक खेती: जीवामृत एवं दशपर्णी अर्क तैयार करने की विधि (SOP)"
+    },
+    category: "Organic Farming",
+    readTime: "5 min read",
+    publishedDate: "2026-03-29",
+    author: "Maharashtra Natural Farming Council & KVK Baramati",
+    summary: {
+      en: "Step-by-step master guide to fermenting desi cow dung/urine based microbial consortium and botanical pest repellents.",
+      mr: "देशी गायीचे शेण-गोमूत्र, गूळ व कडधान्य पिठापासून २०० लिटर जिवामृत तयार करण्याचे अचूक प्रमाण आणि पिकांवर फवारणी.",
+      hi: "देशी गाय के गोबर व गोमूत्र से जीवामृत और 10 पत्तियों से कीटनाशक अर्क बनाने की पूर्ण गाइड।"
+    },
+    contentSections: [
+      {
+        heading: "1. Jeevamrut Recipe for 1 Acre",
+        body: "Mix 10kg fresh desi cow dung + 10L cow urine + 2kg organic jaggery + 2kg chickpea/besan flour + 1 handful fertile forest/bund soil in 200L water. Stir clockwise twice daily for 4-7 days in shade. Apply through irrigation water."
+      },
+      {
+        heading: "2. Dashaparni Ark for Sucking Pests",
+        body: "Crush 5kg neem leaves + 2kg karanj + 2kg custard apple + 2kg papaya + 2kg castor leaves in 200L water with 5L cow urine. Ferment for 30 days. Strain and spray @ 20ml/L for aphids, thrips, and whiteflies."
       }
     ]
   }
@@ -1455,6 +1637,48 @@ export const SHETISHALA_VIDEOS: VideoTutorial[] = [
     speaker: "Balasaheb Patil (Progressive Farmer, Baramati)",
     views: "1.8 Lakh",
     thumbnail: "https://images.unsplash.com/photo-1574943320219-553eb213f72d?auto=format&fit=crop&w=400&q=80"
+  },
+  {
+    id: "vid-05",
+    title: {
+      en: "Drip Automation & Venturi Calibration: Avoiding Dripper Clogging",
+      mr: "ठिबक सिंचन व व्हेंचुरी खते सोडण्याचे गणित: चोकअप रोखण्याचे सोपे उपाय",
+      hi: "ड्रिप और वेंचुरी से खाद देने की सटीक विधि एवं ड्रिपर सफाई का तरीका"
+    },
+    category: "Digital Shetishala",
+    duration: "16:15 min",
+    youtubeId: "drip_venturi_calibration",
+    speaker: "Er. Sachin Jadhav (Micro-Irrigation Specialist)",
+    views: "94K",
+    thumbnail: "https://images.unsplash.com/photo-1563245372-f21724e3856d?auto=format&fit=crop&w=400&q=80"
+  },
+  {
+    id: "vid-06",
+    title: {
+      en: "Natural Farming: Home-brewed Dashaparni Ark & Neem Extract Masterclass",
+      mr: "नैसर्गिक शेती: घरच्या घरी दशपर्णी अर्क व निंबोळी अर्क बनवण्याची प्रात्यक्षिक कृती",
+      hi: "घर पर दशपर्णी अर्क और नीम तेल कीटनाशक तैयार करने की पूरी विधि"
+    },
+    category: "Pest Control",
+    duration: "21:30 min",
+    youtubeId: "dashaparni_ark_prep",
+    speaker: "Subhash Sharma (Senior Natural Farming Guru)",
+    views: "3.1 Lakh",
+    thumbnail: "https://images.unsplash.com/photo-1595974482597-4b8da8879bc5?auto=format&fit=crop&w=400&q=80"
+  },
+  {
+    id: "vid-07",
+    title: {
+      en: "Scientific Soil Sampling Guide for Soil Health Card",
+      mr: "माती परीक्षण: शेतातील मातीचा प्रातिनिधिक नमुना कसा घ्यावा?",
+      hi: "मृदा स्वास्थ्य कार्ड हेतु खेत से मिट्टी का सही नमूना लेने की वैज्ञानिक विधि"
+    },
+    category: "Digital Shetishala",
+    duration: "11:45 min",
+    youtubeId: "soil_sampling_technique",
+    speaker: "Dr. Pratibha Patil (Soil Chemist, ICAR-NBSS&LUP)",
+    views: "67K",
+    thumbnail: "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=400&q=80"
   }
 ];
 
@@ -1506,6 +1730,51 @@ export const AGRI_MAGAZINES: AgriMagazine[] = [
     pdfUrl: "https://mahapocra.gov.in/krishi-samvad-jan-2026.pdf",
     pages: 40,
     topics: ["PoCRA Impact", "Water Budgeting", "Solar Micro-Pumps", "Soil Health Rehabilitation"]
+  },
+  {
+    id: "mag-04",
+    title: {
+      en: "Baliraja Magazine (बळीराजा मासिक) — Modern Drip & Micro-Nutrient Special",
+      mr: "बळीराजा मासिक — आधुनिक ठिबक व सूक्ष्म अन्नद्रव्य विशेषांक",
+      hi: "बलिराजा पत्रिका — आधुनिक ड्रिप सिंचाई एवं पोषक तत्व विशेषांक"
+    },
+    issue: "November 2026 Edition",
+    publisher: "Baliraja Publications, Pune",
+    publishDate: "2026-11-01",
+    coverImage: "https://images.unsplash.com/photo-1592982537447-7440770cbfc9?auto=format&fit=crop&w=300&q=80",
+    pdfUrl: "https://baliraja.com/editions/nov-2026.pdf",
+    pages: 52,
+    topics: ["Drip Automation", "Zinc & Boron Deficiency", "Cotton Pest Cycle", "Solar Pumps"]
+  },
+  {
+    id: "mag-05",
+    title: {
+      en: "Agrowon Special (अ‍ॅग्रोवन विशेषांक) — Export Quality Horticulture",
+      mr: "अ‍ॅग्रोवन विशेषांक — निर्यातक्षम फलोत्पादन व कांदा साठवणूक तंत्र",
+      hi: "एग्रोवन विशेषांक — निर्यात योग्य बागवानी एवं प्याज भंडारण तकनीक"
+    },
+    issue: "December 2026 Edition",
+    publisher: "Sakal Media Agrowon Division",
+    publishDate: "2026-12-01",
+    coverImage: "https://images.unsplash.com/photo-1500937386664-56d1dfef3854?auto=format&fit=crop&w=300&q=80",
+    pdfUrl: "https://agrowon.esakal.com/specials/dec-2026.pdf",
+    pages: 64,
+    topics: ["Pomegranate Bacterial Blight", "APMC Modernization", "WDRA Warehouse Receipts", "Cold Chains"]
+  },
+  {
+    id: "mag-06",
+    title: {
+      en: "Kisan Bharati Quarterly (किसान भारती) — Soil Carbon & Bio-Inputs",
+      mr: "किसान भारती — सेंद्रिय कर्ब व जैविक खते त्रैमासिक विशेषांक",
+      hi: "किसान भारती — जैविक खाद एवं कार्बन संवर्धन त्रैमासिक"
+    },
+    issue: "Q4 2026 Edition",
+    publisher: "ICAR National Organic Agriculture Research Cell",
+    publishDate: "2026-11-15",
+    coverImage: "https://images.unsplash.com/photo-1464226184884-fa280b87c399?auto=format&fit=crop&w=300&q=80",
+    pdfUrl: "https://icar.gov.in/kisan-bharati-q4-2026.pdf",
+    pages: 44,
+    topics: ["Mycorrhiza", "Nano DAP vs Conventional", "PKVY Clusters", "Carbon Credits for Farmers"]
   }
 ];
 
