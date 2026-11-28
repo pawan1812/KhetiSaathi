@@ -20,6 +20,13 @@ import CalculatorScreen from "./src/screens/CalculatorScreen";
 import SchemesScreen from "./src/screens/SchemesScreen";
 import ChatScreen from "./src/screens/ChatScreen";
 import AuthScreen from "./src/screens/AuthScreen";
+import WarehouseScreen from "./src/screens/WarehouseScreen";
+import SoilHealthScreen from "./src/screens/SoilHealthScreen";
+import CropSopScreen from "./src/screens/CropSopScreen";
+import ShetishalaScreen from "./src/screens/ShetishalaScreen";
+import MagazinesScreen from "./src/screens/MagazinesScreen";
+import ChcScreen from "./src/screens/ChcScreen";
+import LoansScreen from "./src/screens/LoansScreen";
 import { getActiveFarmer, logoutFarmer, FarmerUser } from "./src/services/authService";
 
 export type TabKey =
@@ -29,7 +36,14 @@ export type TabKey =
   | "schemes"
   | "weather"
   | "calculator"
-  | "chat";
+  | "chat"
+  | "warehouses"
+  | "soilHealth"
+  | "cropStages"
+  | "shetishala"
+  | "magazines"
+  | "chc"
+  | "loans";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<TabKey>("home");
@@ -112,6 +126,20 @@ export default function App() {
             <ChatScreen language={language} />
           </View>
         );
+      case "warehouses":
+        return <WarehouseScreen language={language} onBack={() => setActiveTab("home")} />;
+      case "soilHealth":
+        return <SoilHealthScreen language={language} onBack={() => setActiveTab("home")} />;
+      case "cropStages":
+        return <CropSopScreen language={language} onBack={() => setActiveTab("home")} />;
+      case "shetishala":
+        return <ShetishalaScreen language={language} onBack={() => setActiveTab("home")} />;
+      case "magazines":
+        return <MagazinesScreen language={language} onBack={() => setActiveTab("home")} />;
+      case "chc":
+        return <ChcScreen language={language} onBack={() => setActiveTab("home")} />;
+      case "loans":
+        return <LoansScreen language={language} onBack={() => setActiveTab("home")} />;
       default:
         return (
           <HomeScreen

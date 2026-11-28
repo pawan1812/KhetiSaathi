@@ -347,13 +347,53 @@ const SMART_AGRI_SERVICES: SmartAgriService[] = [
         ]
       }
     }
+  },
+  {
+    id: "loans",
+    icon: "cash-outline",
+    color: "#22c55e",
+    bgColor: "rgba(34, 197, 94, 0.15)",
+    title: { mr: "पीक कर्ज व वित्त (KCC)", hi: "फसल ऋण एवं केसीसी", en: "Kisan Loans & Credit" },
+    badge: { mr: "०% व्याज", hi: "0% ब्याज", en: "0% Interest" },
+    desc: {
+      mr: "डॉ. पंजाबराव देशमुख ०% व्याज योजना व पीकनिहाय मर्यादा",
+      hi: "डॉ. पंजाबराव देशमुख 0% ब्याज योजना व फसल ऋण",
+      en: "0% interest crop loan subvention & dynamic scale of finance"
+    },
+    details: {
+      mr: {
+        heading: "डॉ. पंजाबराव देशमुख व्याज सवलत योजना",
+        body: "वेळेत पीककर्ज भरणाऱ्या शेतकऱ्यांना ३ लाख रुपयांपर्यंत ०% व्याज.",
+        bullets: [
+          "विनातारण कर्ज मर्यादा: ₹१,६०,०००",
+          "३ लाख रुपयांपर्यंत १००% व्याज परतावा",
+          "पीकनिहाय स्केल ऑफ फायनान्स मर्यादा"
+        ]
+      },
+      hi: {
+        heading: "डॉ. पंजाबराव देशमुख ब्याज रियायत योजना",
+        body: "समय पर ऋण चुकाने वाले किसानों को 3 लाख तक 0% ब्याज।",
+        bullets: [
+          "बिना बंधक ऋण सीमा: ₹1,60,000",
+          "3 लाख रुपये तक 100% ब्याज छूट"
+        ]
+      },
+      en: {
+        heading: "Dr. Punjabrao Deshmukh Crop Loan Scheme",
+        body: "0% net interest up to ₹3,00,000 for prompt repayment.",
+        bullets: [
+          "Collateral-free limit: ₹1,60,000",
+          "100% interest subvention up to ₹3 Lakhs"
+        ]
+      }
+    }
   }
 ];
 
 interface Props {
   language: Language;
   onLanguageChange: (lang: Language) => void;
-  onNavigateTab: (tab: "home" | "mandi" | "scanner" | "weather" | "calculator" | "schemes" | "chat") => void;
+  onNavigateTab: (tab: any) => void;
 }
 
 export default function HomeScreen({ language, onLanguageChange, onNavigateTab }: Props) {
@@ -1053,7 +1093,16 @@ export default function HomeScreen({ language, onLanguageChange, onNavigateTab }
           <TouchableOpacity
             key={serv.id}
             style={styles.mahaCard}
-            onPress={() => setActiveMahaModal(serv)}
+            onPress={() => {
+              if (serv.id === "warehouses") onNavigateTab("warehouses");
+              else if (serv.id === "soilHealth") onNavigateTab("soilHealth");
+              else if (serv.id === "cropStages") onNavigateTab("cropStages");
+              else if (serv.id === "shetishala") onNavigateTab("shetishala");
+              else if (serv.id === "magazines") onNavigateTab("magazines");
+              else if (serv.id === "chcMachinery") onNavigateTab("chc");
+              else if (serv.id === "loans") onNavigateTab("loans");
+              else setActiveMahaModal(serv);
+            }}
             activeOpacity={0.85}
           >
             <View style={styles.mahaCardTop}>
