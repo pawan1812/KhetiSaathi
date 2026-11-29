@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CROP_MASTER_LIST } from "@/lib/agriServicesData";
 import { adminDb, adminRtdb, RTDB_BASE_URL } from "@/lib/firebaseAdmin";
-import { getUserProfile, saveUserProfile } from "@/lib/firebaseService";
+import { getLiveMandis } from "@/lib/agent/dataSyncAgent";
+import { calculateUnifiedFarmFinancials } from "@/lib/farmMetrics";
+import { getUserExpenses, getUserProfile, saveUserProfile } from "@/lib/firebaseService";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -111,6 +113,25 @@ const INITIAL_DEMO_CROPS: Record<string, UserCropRecord[]> = {
       status: "harvested",
       notes: "Direct Seeded Rice (DSR) trial",
       createdAt: "2025-07-10T08:00:00Z",
+    },
+    {
+      id: "crop-004b",
+      cropId: "mustard",
+      cropName: "Mustard (मोहरी / सरसो)",
+      variety: "Pusa Bold",
+      sowingDate: "2025-11-12",
+      expectedHarvestDate: "2026-03-15",
+      plotName: "North Bund Plot 3",
+      gatNumber: "32/6",
+      area: 2,
+      areaUnit: "acre",
+      irrigationType: "Canal",
+      soilType: "Alluvial Loam",
+      location: "Machhiwara, Ludhiana",
+      season: "Rabi",
+      status: "active",
+      notes: "Rabi oilseed diversification plot",
+      createdAt: "2025-11-12T08:00:00Z",
     },
   ],
   "user-002": [
@@ -389,7 +410,9 @@ async function persistCropsToFirebase(uid: string, crops: UserCropRecord[]): Pro
 
 async function syncCropsToUserProfile(uid: string, crops: UserCropRecord[]) {
   try {
-    const profile = await getUserProfile(uid);
+    const [profile, expenses] = await Promise.all([getUserProfile(uid), getUserExpenses(uid)]);
+    const mandis = getLiveMandis();
+    const financials = calculateUnifiedFarmFinancials(crops, expenses, mandis, profile);
     const active = crops.filter((c) => c.status !== "archived");
     const uniqueCropNames = Array.from(
       new Set(
@@ -407,6 +430,16 @@ async function syncCropsToUserProfile(uid: string, crops: UserCropRecord[]) {
     return await saveUserProfile(uid, {
       crops: uniqueCropNames,
       acres: totalAcres > 0 ? Math.round(totalAcres * 10) / 10 : profile.acres,
+      kpi: {
+        ...profile.kpi,
+        netProfitForecast: financials.projectedNetProfit ?? profile.kpi?.netProfitForecast ?? 0,
+        landCoverage: financials.effectiveAcres,
+        landUtilization: financials.landUtilization,
+        activeLoans: financials.activeLoansCount,
+        totalLoanAmount: financials.cropLoanEligibility ?? profile.kpi?.totalLoanAmount ?? 0,
+        schemeBenefits: financials.schemeBenefits ?? profile.kpi?.schemeBenefits ?? 0,
+        schemesApplied: financials.schemesAppliedCount,
+      },
     });
   } catch (err) {
     console.warn("Profile sync warning for crops:", (err as Error)?.message);
@@ -420,6 +453,26 @@ export async function GET(req: NextRequest) {
     const { crops, initialized } = await readUserCropsFromFirebase(uid);
 
     if (initialized) {
+      // Reconcile unedited legacy 2-crop seed for user-001 (6+4=10 acres -> 6+4+2=12 acres)
+      if (
+        uid === "user-001" &&
+        crops.length === 2 &&
+        crops.some((c) => c.id === "crop-003" && !c.updatedAt) &&
+        crops.some((c) => c.id === "crop-004" && !c.updatedAt)
+      ) {
+        const mustardSeed = INITIAL_DEMO_CROPS["user-001"].find((c) => c.id === "crop-004b");
+        if (mustardSeed) {
+          const upgraded = [...crops, mustardSeed];
+          await persistCropsToFirebase(uid, upgraded).catch(() => {});
+          await syncCropsToUserProfile(uid, upgraded);
+          return NextResponse.json({
+            success: true,
+            crops: upgraded,
+            masterList: CROP_MASTER_LIST,
+          });
+        }
+      }
+
       return NextResponse.json({
         success: true,
         crops,
@@ -438,6 +491,7 @@ export async function GET(req: NextRequest) {
 
     if (seed.length > 0) {
       await persistCropsToFirebase(uid, seed).catch(() => {});
+      await syncCropsToUserProfile(uid, seed);
     }
 
     return NextResponse.json({

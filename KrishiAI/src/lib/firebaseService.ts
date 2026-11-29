@@ -46,26 +46,22 @@ export interface MandiAlert {
   createdAt: string;
 }
 
-// In-memory sync fallback cache for high speed & if Cloud project needs local fallback
+// Fallback in-memory stores (used only when Firebase RTDB & Firestore are both unavailable)
 const inMemoryUserCache: Record<string, DemoUser> = {};
 const inMemoryPredictions: Record<string, UserCropPrediction[]> = {};
 const inMemoryAlerts: Record<string, MandiAlert[]> = {};
 
-// Initialize cache with default demo users
-DEMO_USERS.forEach((u) => {
-  inMemoryUserCache[u.uid] = { ...u };
-  inMemoryAlerts[u.uid] = [
-    {
-      id: "alt-1",
-      crop: u.crops[0] || "Wheat",
-      targetPrice: 2450,
-      currentPrice: 2330,
-      mandi: "APMC Main Mandi",
-      active: true,
-      createdAt: new Date().toISOString(),
-    },
-  ];
-});
+function getDefaultDemoAlert(u: DemoUser): MandiAlert {
+  return {
+    id: "alt-1",
+    crop: u.crops[0] || "Wheat",
+    targetPrice: 2450,
+    currentPrice: 2330,
+    mandi: "APMC Main Mandi",
+    active: true,
+    createdAt: new Date().toISOString(),
+  };
+}
 
 // Dynamic KPI Calculator based on user's real acreage and crops
 export function calculateDynamicKPI(acres: number, crops: string[], baseUser?: DemoUser) {
@@ -114,16 +110,15 @@ export function calculateDynamicKPI(acres: number, crops: string[], baseUser?: D
 
 // -------------------------------------------------------------
 // USER PROFILE METHODS (Firestore + Realtime DB + REST Fallback)
+// Always read from live Firebase DB first so Web & Mobile stay synced.
 // -------------------------------------------------------------
 export async function getUserProfile(uid: string): Promise<DemoUser> {
-  // 1. In-memory cache
-  if (inMemoryUserCache[uid]) {
-    return inMemoryUserCache[uid];
-  }
-
-  // 2. Realtime Database REST API (Fastest and non-hanging on Vercel)
+  // 1. Realtime Database REST API (Authoritative fast cross-client read on Vercel)
   try {
-    const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/profile.json`);
+    const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/profile.json`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(3000),
+    });
     if (res.ok) {
       const data = await res.json();
       if (data && data.uid) {
@@ -135,7 +130,7 @@ export async function getUserProfile(uid: string): Promise<DemoUser> {
     console.warn(`[RTDB REST] Read user profile failed for ${uid}:`, (err as Error)?.message);
   }
 
-  // 3. Check Firestore
+  // 2. Check Firestore
   if (adminDb) {
     try {
       const doc = await adminDb.collection("users").doc(uid).get();
@@ -149,7 +144,7 @@ export async function getUserProfile(uid: string): Promise<DemoUser> {
     }
   }
 
-  // 4. Check Realtime Database SDK
+  // 3. Check Realtime Database SDK
   if (adminRtdb) {
     try {
       const snapshot = await adminRtdb.ref(`users/${uid}/profile`).once("value");
@@ -163,7 +158,10 @@ export async function getUserProfile(uid: string): Promise<DemoUser> {
     }
   }
 
-  // 5. Fallback to default Demo User
+  // 4. Process cache or default Demo User only if DB has no record / is offline
+  if (inMemoryUserCache[uid]) {
+    return inMemoryUserCache[uid];
+  }
   const defaultUser = DEMO_USERS.find((u) => u.uid === uid) || DEMO_USERS[0];
   inMemoryUserCache[uid] = { ...defaultUser, uid };
   return inMemoryUserCache[uid];
@@ -498,20 +496,6 @@ export async function getPredictionHistory(uid: string): Promise<UserCropPredict
 // -------------------------------------------------------------
 // MANDI ALERTS (Firestore + Realtime DB)
 // -------------------------------------------------------------
-export async function getMandiAlerts(uid: string): Promise<MandiAlert[]> {
-  if (adminDb) {
-    try {
-      const snap = await adminDb.collection("users").doc(uid).collection("mandi_alerts").get();
-      if (!snap.empty) {
-        return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<MandiAlert, "id">) }));
-      }
-    } catch (err: unknown) {
-      console.warn(`[Firestore] Get alerts failed:`, (err as Error)?.message);
-    }
-  }
-
-  return inMemoryAlerts[uid] || [];
-}
 
 export async function addMandiAlert(uid: string, alert: Omit<MandiAlert, "id" | "createdAt">): Promise<MandiAlert> {
   const id = "alt_" + Date.now();
@@ -540,7 +524,47 @@ export async function addMandiAlert(uid: string, alert: Omit<MandiAlert, "id" | 
     }
   }
 
+  try {
+    await fetch(`${RTDB_BASE_URL}/users/${uid}/mandi_alerts/${id}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(fullAlert),
+      signal: AbortSignal.timeout(2500),
+    });
+  } catch {}
+
   return fullAlert;
+}
+
+export async function getMandiAlerts(uid: string): Promise<MandiAlert[]> {
+  try {
+    const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/mandi_alerts.json`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    });
+    if (res.ok) {
+      const raw = await res.json();
+      if (raw && typeof raw === "object") {
+        const list = Object.values(raw) as MandiAlert[];
+        if (list.length > 0) return list;
+      }
+    }
+  } catch {}
+
+  if (adminDb) {
+    try {
+      const snap = await adminDb.collection("users").doc(uid).collection("mandi_alerts").get();
+      if (!snap.empty) {
+        return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<MandiAlert, "id">) }));
+      }
+    } catch (err: unknown) {
+      console.warn(`[Firestore] Get alerts failed:`, (err as Error)?.message);
+    }
+  }
+
+  if (inMemoryAlerts[uid]?.length) return inMemoryAlerts[uid];
+  const fallbackUser = DEMO_USERS.find((u) => u.uid === uid) || DEMO_USERS[0];
+  return [getDefaultDemoAlert(fallbackUser)];
 }
 
 export async function deleteMandiAlert(uid: string, alertId: string): Promise<boolean> {

@@ -6,6 +6,7 @@ import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "rec
 import { crisisData, marketPrices, kpiData, recentActivities } from "@/lib/mockData";
 import { getCurrentUser } from "@/lib/userAuth";
 import { formatCurrency } from "@/lib/utils";
+import { calculateUnifiedFarmFinancials, type UnifiedDashboardFinancials } from "@/lib/farmMetrics";
 import { StatCard, AlertCard, ActionCard, ChartCard } from "@/components/ui/Cards";
 import WeatherWidget from "@/components/ui/WeatherWidget";
 import { useAppStore } from "@/lib/store";
@@ -30,25 +31,52 @@ export default function Dashboard() {
   const t = getTranslation(language);
 
   const [user, setUser] = useState(() => getCurrentUser());
+  const [liveFinancials, setLiveFinancials] = useState<UnifiedDashboardFinancials | null>(null);
 
   useEffect(() => {
     const current = getCurrentUser();
-    setUser(current);
+    const uid = current?.uid || "user-001";
 
-    fetch(`/api/user/profile?uid=${current?.uid || "user-001"}`)
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.success && data.profile) {
-          setUser(data.profile);
+    Promise.all([
+      fetch(`/api/user/profile?uid=${encodeURIComponent(uid)}`).then((r) => r.json()).catch(() => null),
+      fetch(`/api/crops?uid=${encodeURIComponent(uid)}`).then((r) => r.json()).catch(() => null),
+      fetch(`/api/user/expenses?uid=${encodeURIComponent(uid)}`).then((r) => r.json()).catch(() => null),
+      fetch(`/api/mandi`).then((r) => r.json()).catch(() => null),
+    ])
+      .then(([profRes, cropsRes, expRes, mandiRes]) => {
+        const syncedProfile = profRes?.success && profRes.profile ? profRes.profile : current;
+        if (profRes?.success && profRes.profile) {
+          setUser(profRes.profile);
           if (typeof window !== "undefined") {
-            localStorage.setItem("khetisaathi-current-user", JSON.stringify(data.profile));
+            localStorage.setItem("khetisaathi-current-user", JSON.stringify(profRes.profile));
           }
+        }
+        const cropsList = Array.isArray(cropsRes?.crops) ? cropsRes.crops : [];
+        const expensesList = Array.isArray(expRes?.expenses) ? expRes.expenses : [];
+        const mandisList = Array.isArray(mandiRes?.mandis) ? mandiRes.mandis : [];
+        if (cropsList.length > 0 || expensesList.length > 0) {
+          setLiveFinancials(calculateUnifiedFarmFinancials(cropsList, expensesList, mandisList, syncedProfile));
+        } else if (profRes?.financials) {
+          setLiveFinancials(profRes.financials);
         }
       })
       .catch((err) => console.warn("Firebase sync error on dashboard:", err));
   }, []);
 
   const kpi = user?.kpi ?? kpiData;
+  const activeNetProfit = liveFinancials?.projectedNetProfit ?? kpi.netProfitForecast;
+  const activeAcres = liveFinancials?.effectiveAcres || user?.acres || kpi.landCoverage;
+  const activeLandUtil = liveFinancials?.landUtilization ?? kpi.landUtilization;
+  const activeLoansCount = liveFinancials?.activeLoansCount ?? kpi.activeLoans;
+  const activeLoanAmount = liveFinancials?.cropLoanEligibility ?? kpi.totalLoanAmount;
+  const activeSchemeBenefits = liveFinancials?.schemeBenefits ?? kpi.schemeBenefits;
+  const activeSchemesApplied = liveFinancials?.schemesAppliedCount ?? kpi.schemesApplied;
+  const cultivatedCrops =
+    liveFinancials?.activeCropNames && liveFinancials.activeCropNames.length > 0
+      ? liveFinancials.activeCropNames
+      : user?.crops && user.crops.length > 0
+        ? user.crops
+        : ["Wheat", "Rice", "Mustard"];
   const activities = user?.recentActivities ?? recentActivities;
 
   return (
@@ -59,29 +87,29 @@ export default function Dashboard() {
         <motion.div variants={up} className="grid grid-cols-2 lg:grid-cols-4 gap-5">
           <StatCard
             title={t.dashboard.kpiProfitForecast}
-            value={formatCurrency(kpi.netProfitForecast)}
+            value={formatCurrency(activeNetProfit)}
             change={kpi.netProfitChange}
             icon={<TrendingUp className="w-5 h-5" />}
             iconBg="rgba(34,197,94,0.12)" iconColor="var(--green-600)"
           />
           <StatCard
             title={t.dashboard.kpiLandCoverage}
-            value={`${kpi.landCoverage} ${t.common.acres}`}
-            subtitle={`${kpi.landUtilization}% ${t.dashboard.kpiUtilized}`}
+            value={`${activeAcres} ${t.common.acres}`}
+            subtitle={`${activeLandUtil}% ${t.dashboard.kpiUtilized}`}
             icon={<Sprout className="w-5 h-5" />}
             iconBg="rgba(59,130,246,0.12)" iconColor="#2563EB"
           />
           <StatCard
             title={t.dashboard.kpiActiveLoans}
-            value={String(kpi.activeLoans)}
-            subtitle={formatCurrency(kpi.totalLoanAmount)}
+            value={String(activeLoansCount)}
+            subtitle={formatCurrency(activeLoanAmount)}
             icon={<Landmark className="w-5 h-5" />}
             iconBg="rgba(245,158,11,0.12)" iconColor="#D97706"
           />
           <StatCard
             title={t.dashboard.kpiSchemeBenefits}
-            value={formatCurrency(kpi.schemeBenefits)}
-            subtitle={`${kpi.schemesApplied} ${t.dashboard.kpiActive}`}
+            value={formatCurrency(activeSchemeBenefits)}
+            subtitle={`${activeSchemesApplied} ${t.dashboard.kpiActive}`}
             icon={<FileText className="w-5 h-5" />}
             iconBg="rgba(139,92,246,0.12)" iconColor="#7C3AED"
           />
@@ -105,7 +133,7 @@ export default function Dashboard() {
                     {user?.name || "Farmer Partner"}&apos;s Farm
                   </h2>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-500/20">
-                    🌾 {user?.acres || 5} {t.common.acres}
+                    🌾 {activeAcres} {t.common.acres}
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                     📍 {user?.village || "Farm"}, {user?.district || "District"}, {user?.state || "State"}
@@ -119,7 +147,7 @@ export default function Dashboard() {
                   <span className="text-xs font-bold text-[var(--text-muted)]">
                     {language === "mr" ? "नोंदणीकृत पिके:" : language === "hi" ? "पंजीकृत फसलें:" : "Cultivated Crops:"}
                   </span>
-                  {(user?.crops && user.crops.length > 0 ? user.crops : ["Cotton", "Soybean"]).map((c) => (
+                  {cultivatedCrops.map((c) => (
                     <Link
                       key={c}
                       href={`/crops`}

@@ -1,13 +1,45 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getUserExpenses,
+  getUserProfile,
+  saveUserProfile,
   addUserExpense,
   updateUserExpense,
   deleteUserExpense,
+  type UserExpense,
 } from "@/lib/firebaseService";
+import { RTDB_BASE_URL } from "@/lib/firebaseAdmin";
+import { getLiveMandis } from "@/lib/agent/dataSyncAgent";
+import { calculateUnifiedFarmFinancials, type UnifiedCropInput } from "@/lib/farmMetrics";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
+
+async function syncExpensesToProfileKPI(uid: string, expenses: UserExpense[]) {
+  try {
+    const profile = await getUserProfile(uid);
+    let crops: UnifiedCropInput[] = [];
+    const r = await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(2500),
+    }).catch(() => null);
+    if (r?.ok) {
+      const raw = await r.json().catch(() => null);
+      if (raw) crops = Array.isArray(raw) ? raw : Object.values(raw);
+    }
+    const financials = calculateUnifiedFarmFinancials(crops, expenses, getLiveMandis(), profile);
+    return await saveUserProfile(uid, {
+      kpi: {
+        ...profile.kpi,
+        netProfitForecast: financials.projectedNetProfit ?? profile.kpi?.netProfitForecast ?? 0,
+        landCoverage: financials.effectiveAcres,
+        landUtilization: financials.landUtilization,
+      },
+    });
+  } catch {
+    return null;
+  }
+}
 
 function resolveUid(req: NextRequest, bodyUid?: string): string {
   const { searchParams } = new URL(req.url);
@@ -62,7 +94,8 @@ export async function POST(req: NextRequest) {
     });
 
     const expenses = await getUserExpenses(uid);
-    return NextResponse.json({ success: true, expense: added, expenses });
+    const profile = await syncExpensesToProfileKPI(uid, expenses);
+    return NextResponse.json({ success: true, expense: added, expenses, profile });
   } catch (err: unknown) {
     console.error("[API Expenses POST]", err);
     return NextResponse.json({ success: false, error: (err as Error)?.message }, { status: 500 });
@@ -100,7 +133,8 @@ async function handleUpdate(req: NextRequest) {
     });
 
     const expenses = await getUserExpenses(uid);
-    return NextResponse.json({ success: true, expense: updated, expenses });
+    const profile = await syncExpensesToProfileKPI(uid, expenses);
+    return NextResponse.json({ success: true, expense: updated, expenses, profile });
   } catch (err: unknown) {
     console.error("[API Expenses PATCH]", err);
     return NextResponse.json({ success: false, error: (err as Error)?.message }, { status: 500 });
@@ -127,7 +161,8 @@ export async function DELETE(req: NextRequest) {
 
     await deleteUserExpense(uid, id);
     const expenses = await getUserExpenses(uid);
-    return NextResponse.json({ success: true, message: "Expense deleted", expenses });
+    const profile = await syncExpensesToProfileKPI(uid, expenses);
+    return NextResponse.json({ success: true, message: "Expense deleted", expenses, profile });
   } catch (err: unknown) {
     console.error("[API Expenses DELETE]", err);
     return NextResponse.json({ success: false, error: (err as Error)?.message }, { status: 500 });

@@ -55,6 +55,7 @@ import { OfflineBanner } from "../../src/components/ui/OfflineBanner";
 import { SkeletonCard } from "../../src/components/ui/EmptyState";
 import { fetchMobileFarmAction, sendMobileActionFeedback } from "../../src/services/farmActionService";
 import { fetchLiveWeather } from "../../src/services/weatherService";
+import { refreshFarmerProfile } from "../../src/services/authService";
 import {
   fetchLiveMandiPrices,
   fetchNotificationsApi,
@@ -124,9 +125,15 @@ export default function HomeDashboardScreen() {
     queryFn: () => fetchUserExpenses(uid),
   });
 
+  const { refetch: refetchProfile } = useQuery({
+    queryKey: ["profile-sync", uid],
+    queryFn: () => refreshFarmerProfile(uid),
+    staleTime: 60 * 1000,
+  });
+
   const { data: mandiData, refetch: refetchMandi } = useQuery({
     queryKey: ["mandi-live"],
-    queryFn: () => fetchLiveMandiPrices(user?.district),
+    queryFn: () => fetchLiveMandiPrices(),
   });
 
   const { data: notifData, refetch: refetchNotifs } = useQuery({
@@ -161,6 +168,7 @@ export default function HomeDashboardScreen() {
     setRefreshing(true);
     await checkNetworkConnectivity();
     await Promise.all([
+      refetchProfile(),
       refetchAction(),
       refetchWeather(),
       refetchCrops(),
@@ -652,7 +660,11 @@ export default function HomeDashboardScreen() {
               ? formatINR(financials.cropLoanEligibility)
               : "Not set"
           }
-          subtitle="0% Interest ≤ ₹3,00,000"
+          subtitle={
+            user?.kpi?.activeLoans
+              ? `${user.kpi.activeLoans} Active • 0% Interest ≤ ₹3,00,000`
+              : "0% Interest ≤ ₹3,00,000"
+          }
           icon={<Landmark size={18} color={palette.primary} />}
           onPress={() => router.push("/loans")}
         />
@@ -664,8 +676,12 @@ export default function HomeDashboardScreen() {
               ? formatINR(financials.schemeBenefits)
               : formatINR(0)
           }
-          subtitle={financials.schemeBenefits ? "PM-KISAN + DBT" : "Explore Schemes"}
-          trend={financials.schemeBenefits ? "Active" : undefined}
+          subtitle={
+            financials.schemeBenefits
+              ? `${user?.kpi?.schemesApplied ?? 4} active • PM-KISAN + DBT`
+              : "Explore Schemes"
+          }
+          trend={financials.schemeBenefits ? `${user?.kpi?.schemesApplied ?? 4} Active` : undefined}
           trendType={financials.schemeBenefits ? "up" : "neutral"}
           icon={<Gift size={18} color={palette.success} />}
           onPress={() => router.push("/schemes")}

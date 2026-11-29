@@ -86,12 +86,18 @@ function normalizeCropKey(rawNameOrId: string): string {
 
 function resolveLiveMandiPrice(cropKey: string, mandis: APMCMandi[]): number {
   const prices: number[] = [];
-  for (const m of mandis) {
-    for (const c of m.commodities || []) {
+  for (const m of mandis || []) {
+    const rawComms: unknown = m?.commodities;
+    const comms = Array.isArray(rawComms)
+      ? rawComms
+      : rawComms && typeof rawComms === "object"
+        ? Object.values(rawComms)
+        : [];
+    for (const c of comms) {
       const cId = (c.id || "").toLowerCase();
-      const cName = (c.name?.en || "").toLowerCase();
+      const cName = typeof c.name === "string" ? c.name.toLowerCase() : (c.name?.en || "").toLowerCase();
       if (cId === cropKey || cName.includes(cropKey) || (cropKey === "orange" && cId === "citrus")) {
-        if (c.modalPrice > 0) prices.push(c.modalPrice);
+        if (typeof c.modalPrice === "number" && c.modalPrice > 0) prices.push(c.modalPrice);
       }
     }
   }
