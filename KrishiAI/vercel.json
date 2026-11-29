@@ -27,7 +27,7 @@
   "crons": [
     {
       "path": "/api/cron/farm-action",
-      "schedule": "0 0 * * *"
+      "schedule": "30 1 * * *"
     },
     {
       "path": "/api/cron/data-sync",

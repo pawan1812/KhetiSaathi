@@ -29,9 +29,8 @@ export default function SchemesScreen({ language }: Props) {
     // Try fetching live updated schemes from server
     fetchLiveSchemes()
       .then((live) => {
-        if (live && live.length > 0) {
-          // Keep offline rich schemes data as primary structure, updated with server status
-          console.log("[SchemesScreen] Loaded live synced schemes:", live.length);
+        if (live?.schemes && live.schemes.length > 0) {
+          console.log("[SchemesScreen] Loaded live synced schemes:", live.schemes.length);
         }
       })
       .catch(() => { });

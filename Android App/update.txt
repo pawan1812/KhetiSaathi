@@ -1,0 +1,1086 @@
+# 🌾 PROJECT: KHETISAATHI – COMPLETE ANDROID APPLICATION DEVELOPMENT
+
+## ROLE & OBJECTIVE
+
+Act as a Senior Android Architect, React Native Engineer, Full-Stack Developer, AI Engineer, UI/UX Designer, Open-Source Technology Specialist, and Application Security Engineer.
+
+I have an existing full-stack agricultural intelligence platform named **KhetiSaathi**.
+
+My objective is to convert the complete existing Next.js web application into a premium, fully functional Android application using React Native, Expo, and TypeScript.
+
+This is not a new demo project. It is a complete mobile transformation of my existing agricultural platform.
+
+You must preserve all existing functionalities, APIs, AI integrations, Firebase databases, business logic, agricultural intelligence, and the 24-hour synchronization infrastructure.
+
+### DESIGN REFERENCES
+
+**Primary visual inspiration:**
+https://dribbble.com/shots/27127285-AI-Powered-Agriculture-App-Design
+
+Use this reference for the visual direction, layout inspiration, typography, colors, cards, and overall experience.
+
+Do not copy copyrighted artwork, images, source code, or proprietary design assets from Dribbble.
+
+**Official system architecture:** Use my separately uploaded KhetiSaathi architecture diagram as a mandatory technical specification.
+
+**Existing project:** Analyze the existing repository and its Android App directory before making changes.
+
+---
+
+# PART 1: TECHNOLOGY STACK
+
+Use free and open-source technologies wherever practical.
+
+### Core development
+
+- React Native
+- Expo SDK
+- TypeScript
+- Expo Router
+- React Native StyleSheet
+- NativeWind (optional)
+- Node.js
+- Existing Next.js backend
+- REST APIs
+
+### State management and data fetching
+
+- TanStack Query
+- Zustand
+- React Context
+- AsyncStorage
+- Expo SecureStore
+
+### Firebase
+
+- Firebase Authentication
+- Firebase Firestore
+- Firebase Realtime Database
+- Firebase Storage, if already configured
+
+### Android native functionality
+
+- Expo Camera
+- Expo Image Picker
+- Expo Location
+- Expo Notifications
+- Expo Network
+- Expo Speech
+- Expo Task Manager
+- Expo Background Task
+- React Native Maps or another suitable open-source map solution
+
+### Testing
+
+- Jest
+- React Native Testing Library
+- TypeScript compiler
+- ESLint
+- Expo Doctor
+- Maestro for Android UI testing, if appropriate
+
+Use compatible, stable versions. Install Expo-native dependencies using `npx expo install` to maintain SDK compatibility.
+
+Prefer open-source packages with permissive licenses such as MIT, Apache-2.0, BSD, and ISC.
+
+Verify the actual license of every dependency before installation.
+
+---
+
+# PART 2: PREMIUM UI/UX DESIGN
+
+Completely redesign the Android application using the visual language of the supplied Dribbble reference.
+
+The design should feel like a premium AI-powered agricultural startup.
+
+### Design philosophy
+
+- Minimal and sophisticated.
+- Nature-inspired.
+- Modern editorial typography.
+- Premium rounded cards.
+- Clean spacing.
+- Beautiful agricultural photography.
+- Subtle shadows.
+- Elegant data visualizations.
+- Smooth animations.
+- Clear information hierarchy.
+- Easy navigation for rural users.
+
+### Color system
+
+Use the following palette:
+
+- Primary Background: #F4F5EF
+- Primary Olive: #304C04
+- Dark Green: #121A07
+- Secondary Slate: #546273
+- Sand: #CAC3AF
+- Secondary Green: #707C76
+- White: #FFFFFF
+- Light Green: #E8EDDF
+- Success: #507B35
+- Warning: #D69A38
+- Error: #C75A4A
+
+Use olive green for primary actions, ivory for screen backgrounds, and dark green for headings.
+
+Implement light and dark themes.
+
+### Typography
+
+Use Google Fonts:
+
+- Inter
+- Manrope
+- DM Sans
+- Lato
+
+Prefer Manrope or Inter for the primary application typography.
+
+Google Fonts provides open-source font families, but check each selected font's individual license, preferably SIL Open Font License.
+
+### UI components
+
+Create reusable components:
+
+- Premium cards.
+- Floating bottom navigation.
+- Search bars.
+- Metric cards.
+- Circular progress indicators.
+- Weather widgets.
+- Crop health indicators.
+- Charts.
+- Bottom sheets.
+- Dialogs.
+- Filter chips.
+- Animated buttons.
+- Loading skeletons.
+- Empty states.
+- Offline indicators.
+- Notification badges.
+
+Build a consistent design system rather than designing every screen independently.
+
+---
+
+# PART 3: FREE AND OPEN-SOURCE RESOURCE LIBRARY
+
+This section is mandatory.
+
+Use free, open-source, and appropriately licensed resources instead of purchasing stock images, icons, illustrations, fonts, or proprietary UI kits.
+
+Do not assume that every resource found on a free website is copyright-free.
+
+Verify licensing before using assets commercially or publishing the application.
+
+## A. FREE AGRICULTURAL PHOTOGRAPHY
+
+Use these sources for agricultural photographs:
+
+1. Unsplash
+   https://unsplash.com/
+
+2. Pexels
+   https://www.pexels.com/
+
+3. Pixabay
+   https://pixabay.com/
+
+4. Wikimedia Commons
+   https://commons.wikimedia.org/
+
+5. Openverse
+   https://openverse.org/
+
+6. USDA Agricultural Research Service Image Gallery
+   https://www.ars.usda.gov/
+
+7. Government and public agricultural image repositories where individual reuse terms permit.
+
+### Image categories required
+
+Find appropriately licensed photographs for:
+
+- Indian farmers.
+- Green agricultural fields.
+- Rice cultivation.
+- Wheat cultivation.
+- Cotton farming.
+- Soybean crops.
+- Orange orchards.
+- Vegetable farming.
+- Crop diseases.
+- Healthy leaves.
+- Soil samples.
+- Irrigation systems.
+- Tractors.
+- Harvesters.
+- Warehouses.
+- Rural landscapes.
+- Weather conditions.
+- Agricultural machinery.
+
+### Image requirements
+
+- Prefer genuine agricultural photography.
+- Use high-resolution images.
+- Use images with suitable commercial-use permissions.
+- Avoid watermarked images.
+- Avoid copyrighted images copied from Google Images.
+- Avoid downloading images from other mobile applications.
+- Do not use copyrighted brand logos.
+- Do not use images from the Dribbble reference itself.
+
+Maintain an asset attribution and licensing file.
+
+For every external asset record:
+- Asset name.
+- Source URL.
+- Creator.
+- License.
+- Attribution requirements.
+- Download date.
+- Commercial-use permission status.
+
+If an image requires attribution, display the required credit in an appropriate credits screen or other suitable location.
+
+## B. OPEN-SOURCE ICON LIBRARIES
+
+Prefer:
+
+1. Lucide Icons
+   https://lucide.dev/
+
+2. Material Symbols
+   https://fonts.google.com/icons
+
+3. Tabler Icons
+   https://tabler.io/icons
+
+4. Heroicons
+   https://heroicons.com/
+
+Use consistent outline icons.
+
+Do not mix too many icon styles.
+
+Prefer Lucide or Material Symbols for the primary application.
+
+Check the actual license of the selected package and assets.
+
+## C. OPEN-SOURCE ILLUSTRATIONS
+
+Use:
+
+1. unDraw
+   https://undraw.co/illustrations
+
+2. Open Doodles
+   https://www.opendoodles.com/
+
+3. OpenMoji
+   https://openmoji.org/
+
+4. Storyset
+   https://storyset.com/
+
+5. Openverse
+   https://openverse.org/
+
+Verify the licensing and attribution requirements for each illustration library.
+
+Use illustrations for:
+- Empty states.
+- Onboarding.
+- Offline screens.
+- No search results.
+- Farmer education.
+- Loading states.
+
+## D. OPEN-SOURCE FONTS
+
+Use:
+
+- Google Fonts
+- Inter
+- Manrope
+- DM Sans
+- Lato
+- Noto Sans Devanagari
+
+For Indian regional languages, prioritize fonts with proper Marathi and Hindi character support.
+
+Verify font weights and Devanagari glyph rendering on Android.
+
+## E. OPEN-SOURCE CHARTS
+
+Use compatible React Native charting libraries such as:
+
+- Gifted Charts
+  https://github.com/Abhinandan-Kushwaha/react-native-gifted-charts
+
+- Victory Native
+  https://github.com/FormidableLabs/victory
+
+Select a compatible library after inspecting maintenance status, dependencies, and licensing.
+
+Use charts for:
+- Mandi price trends.
+- Crop growth.
+- Profit projections.
+- Soil nutrients.
+- Weather trends.
+- Agricultural performance.
+
+Avoid expensive proprietary chart SDKs.
+
+## F. OPEN-SOURCE MAPS
+
+Prefer:
+
+- OpenStreetMap data.
+  https://www.openstreetmap.org/
+
+- React Native Maps.
+  https://github.com/react-native-maps/react-native-maps
+
+- OSRM.
+  https://project-osrm.org/
+
+- Nominatim.
+  https://nominatim.org/
+
+Important licensing and operational rules:
+
+- Show OpenStreetMap attribution visibly.
+- Respect OpenStreetMap tile usage policies.
+- Do not bulk-download public OSM tiles.
+- Respect Nominatim usage restrictions.
+- Do not use public Nominatim as an unrestricted production geocoding service.
+- Use a configurable, suitable tile/geocoding provider or self-hosted infrastructure when scaling.
+- Cache data according to provider rules.
+- Keep provider configuration replaceable.
+
+Do not assume public map services provide unlimited free production usage.
+
+---
+
+# PART 4: FREE DATA SOURCES AND AGRICULTURAL INTELLIGENCE
+
+Prefer official, open, and free data sources.
+
+## A. Weather
+
+Open-Meteo:
+https://open-meteo.com/
+
+Use:
+- Current weather.
+- Hourly forecast.
+- Daily forecast.
+- Rainfall probability.
+- Temperature.
+- Humidity.
+- Wind speed.
+- UV index.
+
+Review its current terms of use, attribution requirements, and commercial-use conditions before deployment.
+
+## B. Indian agricultural market information
+
+Explore:
+
+- Agmarknet: https://agmarknet.gov.in/
+- data.gov.in: https://www.data.gov.in/
+- Official APMC portals.
+- State Agricultural Marketing Board data.
+
+Use authentic mandi prices.
+
+Never generate simulated prices and present them as real-time market prices.
+
+Clearly identify:
+- Market date.
+- Source.
+- Last updated time.
+- Minimum price.
+- Maximum price.
+- Modal price.
+
+## C. Government agricultural schemes
+
+Use official sources:
+
+- https://agricoop.nic.in/
+- https://pmkisan.gov.in/
+- https://pmfby.gov.in/
+- https://mahadbt.maharashtra.gov.in/
+- https://dbtagriculture.bihar.gov.in/ where relevant.
+- https://www.myscheme.gov.in/
+
+Verify current scheme details, eligibility, subsidy amounts, and deadlines from authoritative sources.
+
+Never invent scheme benefits.
+
+## D. Agricultural research and knowledge
+
+Use:
+
+- ICAR: https://icar.org.in/
+- Krishi Vigyan Kendra resources.
+- PDKV Akola.
+- MPKV Rahuri.
+- State agriculture university publications.
+- Official government agricultural advisories.
+
+Respect the copyright and reuse conditions of research documents and publications.
+
+Do not scrape protected content without permission.
+
+## E. Soil information
+
+Use:
+- Soil Health Card resources.
+- Official agriculture department resources.
+- Public soil datasets where their licenses permit reuse.
+
+## F. Additional public data
+
+Use Open Government Data platforms and official APIs whenever available.
+
+Create a source registry that stores:
+- Provider.
+- Dataset.
+- API endpoint.
+- License.
+- Attribution.
+- Update frequency.
+- Reliability status.
+- Last synchronization timestamp.
+
+---
+
+# PART 5: AI AND MACHINE LEARNING
+
+Preserve existing AI integrations.
+
+Use the already configured:
+- Google Gemini.
+- Existing DeepSeek integration, if present.
+- Existing Groq integration, if present.
+- Existing vision AI providers.
+
+Do not introduce additional paid AI services unless absolutely necessary.
+
+Use free/open-source AI alternatives only after verifying:
+- Model license.
+- Commercial-use permissions.
+- API pricing.
+- Rate limits.
+- Hosting requirements.
+
+Potential open-source model ecosystem:
+- Hugging Face: https://huggingface.co/
+- Ollama: https://ollama.com/
+- Transformers: https://github.com/huggingface/transformers
+
+Use existing backend AI services for mobile requests.
+
+Never expose model API keys in the Android APK.
+
+### AI features
+
+1. AI Crop Doctor.
+2. Crop Disease Scanner.
+3. AI Farm Action Agent.
+4. Weather-Based Farming Recommendations.
+5. Mandi Price Intelligence.
+6. Soil Health Intelligence.
+7. Multilingual Voice Assistant.
+
+### Agricultural safety
+
+- Never hallucinate pesticide dosages.
+- Never present unverified fertilizer recommendations as official advice.
+- Distinguish AI-generated recommendations from verified agricultural guidance.
+- Show confidence scores accurately.
+- Recommend contacting KVK or agriculture officers for chemical prescriptions.
+- Clearly communicate when data is unavailable.
+
+---
+
+# PART 6: COMPLETE ANDROID APPLICATION FEATURES
+
+Build every feature from the existing platform.
+
+### 1. Authentication
+
+- Splash screen.
+- Onboarding.
+- Firebase login.
+- Registration.
+- Forgot password.
+- Farmer profile creation.
+- Language selection.
+
+### 2. Home Dashboard
+
+- Personalized farmer greeting.
+- Weather summary.
+- Land coverage.
+- Land utilization.
+- Net profit forecast.
+- Crop loans.
+- Scheme benefits.
+- Farm activities.
+- Today's Farm Action.
+- Quick service shortcuts.
+
+### 3. AI Farm Action
+
+Integrate `/api/farm-action`.
+
+Show:
+- Urgency.
+- Recommended action.
+- Agricultural reason.
+- Weather context.
+- Crop stage.
+- Feedback.
+- Completion status.
+
+### 4. Mandi Market
+
+Integrate `/api/mandi`.
+
+Support all 13 existing commodities:
+- Onion.
+- Soybean.
+- Cotton.
+- Wheat.
+- Mustard.
+- Rice.
+- Sugarcane.
+- Tomato.
+- Maize.
+- Chickpea.
+- Nagpur Orange.
+- Pomegranate.
+- Grapes.
+
+Show prices, trends, arrivals, MSP comparison, nearby markets, and alerts.
+
+### 5. Government Schemes
+
+Integrate `/api/schemes`.
+
+Include:
+- PM-KISAN.
+- PMFBY.
+- KCC.
+- SMAM.
+- PMKSY.
+- PM-KUSUM.
+- PoCRA.
+- Soil Health Card.
+
+Display eligibility, deadlines, required documents, and official application links.
+
+### 6. Weather Intelligence
+
+Integrate existing weather services and Open-Meteo.
+
+Display:
+- Current weather.
+- Hourly forecast.
+- Seven-day forecast.
+- Rainfall.
+- Temperature.
+- Wind.
+- Humidity.
+- Agricultural warnings.
+
+### 7. AI Crop Scanner
+
+Integrate `/api/ai/diagnose`.
+
+- Camera capture.
+- Gallery selection.
+- Image upload.
+- Disease detection.
+- Pest detection.
+- Confidence score.
+- Symptoms.
+- Causes.
+- Prevention.
+- Biological controls.
+
+### 8. AI Crop Doctor
+
+Integrate `/api/ai/chat`.
+
+- Marathi.
+- Hindi.
+- English.
+- Voice input.
+- Voice output.
+- Chat history.
+- Context-aware responses.
+
+### 9. Fertilizer Calculator
+
+Integrate `/api/fertilizer`.
+
+Support:
+- Urea.
+- DAP.
+- MOP.
+- SSP.
+- Zinc Sulphate.
+- FYM.
+- Crop selection.
+- Acreage.
+- Soil nutrient values.
+
+### 10. Custom Hiring Centers
+
+Integrate `/api/chc`.
+
+- Tractor rental.
+- Rotavator.
+- Harvester.
+- Machinery availability.
+- Rental prices.
+- Maps.
+- Contact information.
+
+### 11. Warehouses
+
+Integrate `/api/warehouses`.
+
+- Storage capacity.
+- Available space.
+- Rental rates.
+- Cold storage.
+- WDRA accreditation.
+- e-NWR eligibility.
+
+### 12. Soil Health
+
+- Soil pH.
+- EC.
+- Organic carbon.
+- NPK.
+- Sulphur.
+- Zinc.
+- Boron.
+- Iron.
+- Soil improvement recommendations.
+
+### 13. Farmer Loan Center
+
+- KCC information.
+- Loan eligibility.
+- Interest rates.
+- EMI calculator.
+- Required documents.
+
+### 14. Profile and Settings
+
+- Farmer information.
+- Farm details.
+- Location.
+- Land acreage.
+- Registered crops.
+- Language.
+- Theme.
+- Notifications.
+- Logout.
+
+---
+
+# PART 7: MANDATORY SYSTEM ARCHITECTURE
+
+Follow the uploaded architecture diagram exactly in system responsibilities and data flow.
+
+```text
+┌──────────────────────────────────────────────┐
+│           KhetiSaathi Android App            │
+│         React Native + Expo + TypeScript     │
+└──────────────────────┬───────────────────────┘
+                       │
+                       ▼
+┌──────────────────────────────────────────────┐
+│            Existing Next.js Backend          │
+│       REST APIs + AI Services + Business     │
+│                  Logic                       │
+└──────────────────────┬───────────────────────┘
+                       │
+              ┌────────┴────────┐
+              ▼                 ▼
+┌──────────────────────┐ ┌──────────────────────┐
+│       Firebase       │ │   AI & Data Sources  │
+│ Authentication      │ │ Gemini               │
+│ Firestore            │ │ Weather              │
+│ Realtime Database    │ │ APMC Mandi           │
+│ Farmer Profiles      │ │ ICAR                 │
+└──────────┬───────────┘ └──────────┬───────────┘
+           │                        │
+           └───────────┬────────────┘
+                       ▼
+┌──────────────────────────────────────────────┐
+│          24-Hour Backend Sync Agent          │
+│          Vercel Cron + Firebase              │
+│                 live_sync                    │
+└──────────────────────────────────────────────┘
+```
+
+### Backend preservation
+
+Preserve:
+
+`KrishiAI/src/lib/agent/dataSyncAgent.ts`
+
+Existing cron:
+
+`/api/cron/data-sync`
+
+Existing endpoints:
+
+- `/api/sync`
+- `/api/mandi`
+- `/api/schemes`
+- `/api/farm-action`
+- `/api/ai/diagnose`
+- `/api/ai/chat`
+- `/api/fertilizer`
+- `/api/chc`
+- `/api/warehouses`
+- `/api/weather`
+
+Preserve Firebase `/live_sync/` paths.
+
+The backend remains responsible for authoritative daily synchronization.
+
+Do not duplicate the synchronization agent inside Android.
+
+---
+
+# PART 8: OFFLINE-FIRST AND ANDROID FEATURES
+
+Implement:
+
+- Offline dashboard.
+- Local cached mandi data.
+- Cached government schemes.
+- Cached safety information.
+- Cached farmer profiles.
+- Automatic reconnect synchronization.
+- Network status indicator.
+- Last updated timestamps.
+- Pull-to-refresh.
+- Retry handling.
+- Push notifications.
+- Camera permissions.
+- Gallery permissions.
+- Location permissions.
+- Voice support.
+- Android back-button support.
+
+Do not promise continuous Android background execution.
+
+Use Expo background tasks for opportunistic refresh only.
+
+---
+
+# PART 9: FREE AND OPEN-SOURCE DEVELOPMENT POLICY
+
+This is a critical project requirement.
+
+The application should be developed with a zero-cost or minimum-cost technology strategy.
+
+### Rules
+
+1. Prefer open-source libraries.
+2. Prefer free official APIs.
+3. Prefer public agricultural datasets.
+4. Prefer permissively licensed photography.
+5. Prefer free fonts.
+6. Prefer open-source icon packs.
+7. Prefer free chart libraries.
+8. Prefer OpenStreetMap-based solutions where operationally appropriate.
+9. Avoid paid UI kits.
+10. Avoid paid icon packs.
+11. Avoid premium stock photography.
+12. Avoid proprietary SDKs when a suitable open-source alternative exists.
+
+### No unauthorized assets
+
+Never use:
+- Google Images downloads without license verification.
+- Pinterest images.
+- Copyrighted Dribbble artwork.
+- Images extracted from other apps.
+- Paid stock photographs without a valid license.
+- Watermarked images.
+- Unlicensed illustrations.
+- Proprietary logos.
+- Commercial fonts without the required license.
+
+### Asset licensing register
+
+Create:
+
+`docs/ASSET_LICENSES.md`
+
+Include all external assets, their original sources, authors, license identifiers, attribution requirements, and commercial-use status.
+
+Create:
+
+`docs/DEPENDENCY_LICENSES.md`
+
+Record all installed dependencies and their licenses.
+
+Create:
+
+`docs/DATA_SOURCES.md`
+
+Document external data sources, terms of use, attribution requirements, rate limits, and refresh intervals.
+
+Create:
+
+`docs/OPEN_SOURCE_RESOURCES.md`
+
+List the free and open-source resources used in the application.
+
+### Cost management
+
+Create:
+
+`docs/COST_AND_FREE_TIER_AUDIT.md`
+
+Document:
+- Free APIs.
+- Free-tier limitations.
+- API quotas.
+- Potential usage charges.
+- Hosting costs.
+- Build service limits.
+- Storage costs.
+- Notification limitations.
+- Production scaling requirements.
+
+Never claim an external service is unlimited or permanently free unless its provider explicitly guarantees that.
+
+Avoid unexpected paid subscriptions.
+
+---
+
+# PART 10: PERFORMANCE AND SECURITY
+
+### Performance
+
+- Optimize image sizes.
+- Lazy-load images.
+- Compress uploads.
+- Avoid unnecessary API requests.
+- Use caching.
+- Optimize lists.
+- Reduce unnecessary rerenders.
+- Use lightweight animations.
+- Support low-end Android devices.
+
+### Security
+
+- Keep API secrets on the backend.
+- Use environment variables.
+- Secure Firebase configuration.
+- Implement authentication validation.
+- Validate API responses.
+- Use secure token handling.
+- Validate uploaded files.
+- Prevent unauthorized data access.
+- Apply Firebase Security Rules.
+- Avoid logging private farmer data.
+- Protect location and personal information.
+
+---
+
+# PART 11: ANDROID BUILD AND DEPLOYMENT
+
+Configure:
+
+Application name: KhetiSaathi
+
+Package ID: `com.khetisaathi.app`
+
+Build using Expo and EAS where appropriate.
+
+Generate:
+
+- Development APK.
+- Production APK.
+- Production Android App Bundle (AAB).
+
+Configure:
+- Adaptive launcher icon.
+- Splash screen.
+- Android permissions.
+- App version.
+- Build profiles.
+- Environment variables.
+- Signing credentials.
+- Release configuration.
+
+Provide instructions for Google Play Store publishing.
+
+Use free local Android build tooling where possible. EAS hosted build services may have usage limits and paid tiers, so document alternatives.
+
+---
+
+# PART 12: IMPLEMENTATION PHASES
+
+Do not attempt a superficial one-pass redesign.
+
+Follow these phases.
+
+### PHASE 1 – Repository Analysis
+
+- Inspect the complete repository.
+- Inspect existing Next.js pages.
+- Inspect API routes.
+- Inspect Firebase services.
+- Inspect the Android App directory.
+- Inspect existing Expo configuration.
+- Identify reusable logic.
+- Identify missing integrations.
+
+First create an implementation report.
+
+### PHASE 2 – Resource and License Audit
+
+- Inspect existing assets.
+- Identify unlicensed assets.
+- Identify reusable assets.
+- Establish the asset license register.
+- Establish the dependency license register.
+- Identify free and open-source alternatives.
+
+### PHASE 3 – Design System
+
+- Establish colors.
+- Typography.
+- Spacing.
+- Cards.
+- Buttons.
+- Icons.
+- Navigation.
+- Responsive layouts.
+- Light and dark themes.
+
+### PHASE 4 – Mobile Architecture
+
+- Set up Expo Router.
+- Set up Firebase.
+- Set up API services.
+- Set up state management.
+- Set up caching.
+- Set up navigation.
+- Set up error handling.
+
+### PHASE 5 – Screen Development
+
+Build every application screen.
+
+Do not stop after the dashboard.
+
+### PHASE 6 – Backend Integration
+
+Connect every existing API and preserve all backend business logic.
+
+### PHASE 7 – Native Features
+
+Implement camera, voice, location, notifications, and offline functionality.
+
+### PHASE 8 – Quality Assurance
+
+Test all screens, API integrations, database interactions, and offline behavior.
+
+### PHASE 9 – Build and Deployment
+
+Generate Android APK and AAB builds and document the deployment process.
+
+---
+
+# PART 13: STRICT DEVELOPMENT RULES
+
+- Never delete the existing Next.js application.
+- Never damage the existing backend.
+- Never replace real API data with fake data.
+- Never simulate live mandi prices.
+- Never invent weather conditions.
+- Never invent government scheme benefits.
+- Never expose API secrets.
+- Never duplicate Firebase projects.
+- Never duplicate the 24-hour sync agent.
+- Never use copyrighted or unlicensed assets.
+- Never use paid resources without approval.
+- Never leave important screens as placeholders.
+- Never create non-functional buttons.
+- Never claim an integration works before testing it.
+- Never ignore Android permissions.
+- Never sacrifice accessibility for visual design.
+
+If a free resource is insufficient, document the limitation and recommend a suitable alternative rather than silently introducing a paid dependency.
+
+Maintain compatibility with the existing web application.
+
+---
+
+# PART 14: FINAL DELIVERABLES
+
+Deliver the following:
+
+1. Complete Expo Android application.
+2. Premium Dribbble-inspired UI.
+3. Reusable design system.
+4. Complete Android navigation.
+5. All agricultural feature screens.
+6. Firebase integration.
+7. Existing Next.js API integration.
+8. AI services integration.
+9. 24-hour synchronization compatibility.
+10. Offline-first functionality.
+11. Multilingual support.
+12. Camera and voice functionality.
+13. Push notifications.
+14. Android APK.
+15. Android AAB.
+16. Asset license register.
+17. Dependency license register.
+18. Data source documentation.
+19. Free resource documentation.
+20. Cost and free-tier audit.
+21. Testing documentation.
+22. Build and deployment instructions.
+
+### FINAL EXPECTATION
+
+Transform KhetiSaathi into a premium, modern, AI-powered agricultural Android application.
+
+The final product must combine:
+
+- The visual quality of the supplied Dribbble design.
+- The full functionality of my existing web application.
+- The exact responsibilities and data flow of my uploaded system architecture.
+- Free and open-source development resources wherever possible.
+- Legally reusable photography, illustrations, icons and fonts.
+- Authentic agricultural intelligence.
+- Reliable offline functionality.
+- Production-ready Android architecture.
+
+**Do not just generate code or project folders. Implement, integrate, test, fix, and document the actual application.**
+
+Start by analyzing the existing repository and produce a clear implementation plan. Then continue development phase by phase until the application is ready for Android release.

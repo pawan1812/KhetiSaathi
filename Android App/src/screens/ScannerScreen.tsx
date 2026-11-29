@@ -159,29 +159,6 @@ export default function ScannerScreen({ language }: Props) {
           </View>
         </View>
 
-        {/* Sample Leaf Chips */}
-        <View style={styles.sampleSection}>
-          <Text style={styles.sampleLabel}>किंवा चाचणीसाठी नमुना पान निवडा (Test Samples):</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.sampleScroll}>
-            {[
-              { id: "soybean_rust", label: "🌱 सोयाबीन तांबेरा" },
-              { id: "cotton_curl", label: "🌾 कापूस चुरडा-मुरडा" },
-              { id: "orange_canker", label: "🍊 संत्रा कॅन्कर" },
-              { id: "healthy_leaf", label: "✨ निरोगी पीक पान" },
-            ].map((s) => (
-              <TouchableOpacity
-                key={s.id}
-                style={[styles.sampleChip, selectedSample === s.id && styles.sampleChipActive]}
-                onPress={() => handleSelectSample(s.id)}
-              >
-                <Text style={[styles.sampleChipText, selectedSample === s.id && styles.sampleChipTextActive]}>
-                  {s.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-
         {/* Diagnosis Trigger Button */}
         <TouchableOpacity
           style={styles.analyzeBtn}

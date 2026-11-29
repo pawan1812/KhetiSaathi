@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { CROP_MASTER_LIST } from "@/lib/agriServicesData";
-import { RTDB_BASE_URL } from "@/lib/firebaseAdmin";
+import { adminDb, adminRtdb, RTDB_BASE_URL } from "@/lib/firebaseAdmin";
 import { getUserProfile, saveUserProfile } from "@/lib/firebaseService";
 
 export const dynamic = "force-dynamic";
@@ -12,17 +12,26 @@ export interface UserCropRecord {
   cropName: string;
   variety: string;
   sowingDate: string;
+  plantingDate?: string;
+  expectedHarvestDate?: string;
+  actualHarvestDate?: string;
   plotName: string;
   gatNumber: string;
   area: number;
   areaUnit: "acre" | "hectare" | "guntha";
-  status: "active" | "harvested";
+  irrigationType?: string;
+  soilType?: string;
+  location?: string;
+  season?: string;
+  status: "active" | "harvested" | "archived";
   notes?: string;
+  clientRequestId?: string;
   createdAt: string;
+  updatedAt?: string;
 }
 
-// In-memory cache for fast response times
-const userCropsDb: Record<string, UserCropRecord[]> = {
+// Initial seed defaults used ONLY when a demo/profile account has never populated crops in Firebase yet
+const INITIAL_DEMO_CROPS: Record<string, UserCropRecord[]> = {
   "user-003": [
     {
       id: "crop-001",
@@ -30,13 +39,18 @@ const userCropsDb: Record<string, UserCropRecord[]> = {
       cropName: "Onion (कांदा)",
       variety: "Bhima Kiran",
       sowingDate: "2026-01-15",
+      expectedHarvestDate: "2026-05-15",
       plotName: "Niphad Farm Plot A",
       gatNumber: "142/2",
       area: 5,
       areaUnit: "acre",
+      irrigationType: "Drip",
+      soilType: "Medium Black",
+      location: "Niphad, Nashik",
+      season: "Rabi",
       status: "active",
       notes: "Drip irrigated, target yield 140 qtl/acre",
-      createdAt: "2026-01-15T08:00:00Z"
+      createdAt: "2026-01-15T08:00:00Z",
     },
     {
       id: "crop-002",
@@ -44,14 +58,19 @@ const userCropsDb: Record<string, UserCropRecord[]> = {
       cropName: "Cotton (कापूस)",
       variety: "Bt Cotton BG-II",
       sowingDate: "2025-11-20",
+      expectedHarvestDate: "2026-04-20",
       plotName: "Bori River Plot B",
       gatNumber: "89/1",
       area: 8,
       areaUnit: "acre",
+      irrigationType: "Canal",
+      soilType: "Deep Black Cotton",
+      location: "Niphad, Nashik",
+      season: "Kharif",
       status: "active",
       notes: "Pheromone traps installed at 45 DAS",
-      createdAt: "2025-11-20T08:00:00Z"
-    }
+      createdAt: "2025-11-20T08:00:00Z",
+    },
   ],
   "user-001": [
     {
@@ -60,13 +79,18 @@ const userCropsDb: Record<string, UserCropRecord[]> = {
       cropName: "Wheat (गहू)",
       variety: "HD-2967",
       sowingDate: "2025-12-05",
+      expectedHarvestDate: "2026-04-10",
       plotName: "Canal Field Plot 1",
       gatNumber: "32/4",
       area: 6,
       areaUnit: "acre",
+      irrigationType: "Canal",
+      soilType: "Alluvial Loam",
+      location: "Machhiwara, Ludhiana",
+      season: "Rabi",
       status: "active",
       notes: "CRI irrigation applied at 21 DAS",
-      createdAt: "2025-12-05T08:00:00Z"
+      createdAt: "2025-12-05T08:00:00Z",
     },
     {
       id: "crop-004",
@@ -74,14 +98,20 @@ const userCropsDb: Record<string, UserCropRecord[]> = {
       cropName: "Rice (तांदूळ / भात)",
       variety: "PR-126",
       sowingDate: "2025-07-10",
+      expectedHarvestDate: "2025-11-05",
+      actualHarvestDate: "2025-11-04",
       plotName: "Lowland Field Plot 2",
       gatNumber: "32/5",
       area: 4,
       areaUnit: "acre",
+      irrigationType: "Borewell",
+      soilType: "Clay Loam",
+      location: "Machhiwara, Ludhiana",
+      season: "Kharif",
       status: "harvested",
       notes: "Direct Seeded Rice (DSR) trial",
-      createdAt: "2025-07-10T08:00:00Z"
-    }
+      createdAt: "2025-07-10T08:00:00Z",
+    },
   ],
   "user-002": [
     {
@@ -90,13 +120,18 @@ const userCropsDb: Record<string, UserCropRecord[]> = {
       cropName: "Sugarcane (ऊस)",
       variety: "Co-0238",
       sowingDate: "2025-10-15",
+      expectedHarvestDate: "2026-11-15",
       plotName: "Meerut Main Canal Plot",
       gatNumber: "56/1",
       area: 4,
       areaUnit: "acre",
+      irrigationType: "Drip",
+      soilType: "Loam",
+      location: "Sardhana, Meerut",
+      season: "Adsali",
       status: "active",
       notes: "Trench planting with drip fertigation",
-      createdAt: "2025-10-15T08:00:00Z"
+      createdAt: "2025-10-15T08:00:00Z",
     },
     {
       id: "crop-006",
@@ -104,39 +139,108 @@ const userCropsDb: Record<string, UserCropRecord[]> = {
       cropName: "Wheat (गहू)",
       variety: "PBW-343",
       sowingDate: "2025-12-01",
+      expectedHarvestDate: "2026-04-05",
       plotName: "Tube-well Plot 2",
       gatNumber: "56/2",
       area: 3,
       areaUnit: "acre",
+      irrigationType: "Borewell",
+      soilType: "Loam",
+      location: "Sardhana, Meerut",
+      season: "Rabi",
       status: "active",
       notes: "Zero tillage rabi wheat",
-      createdAt: "2025-12-01T08:00:00Z"
-    }
-  ]
+      createdAt: "2025-12-01T08:00:00Z",
+    },
+  ],
 };
 
-// Helper to generate initial plot records from user's registered crops and acreage
-function generateCropsFromUserProfile(uid: string, crops: string[], totalAcres: number): UserCropRecord[] {
-  if (!crops || crops.length === 0) {
-    crops = ["Cotton", "Soybean"];
+function resolveUid(req: NextRequest, bodyUid?: string): string {
+  const { searchParams } = new URL(req.url);
+  return (
+    bodyUid ||
+    searchParams.get("uid") ||
+    req.headers.get("x-khetisaathi-uid") ||
+    req.cookies.get("khetisaathi_uid")?.value ||
+    "user-001"
+  );
+}
+
+function normalizeDateField(val: unknown): string | undefined {
+  if (!val) return undefined;
+  if (typeof val === "string") {
+    const m = /^(\d{4}-\d{2}-\d{2})/.exec(val.trim());
+    return m ? m[1] : val.trim();
   }
+  if (typeof val === "object") {
+    const ts = val as { seconds?: number; _seconds?: number; toDate?: () => Date };
+    if (typeof ts.toDate === "function") {
+      return ts.toDate().toISOString().split("T")[0];
+    }
+    const sec = typeof ts.seconds === "number" ? ts.seconds : ts._seconds;
+    if (typeof sec === "number") {
+      return new Date(sec * 1000).toISOString().split("T")[0];
+    }
+  }
+  return undefined;
+}
+
+function normalizeCropRecord(input: unknown): UserCropRecord | null {
+  if (!input || typeof input !== "object") return null;
+  const raw = input as Record<string, unknown>;
+  if (!raw.cropName) return null;
+  const cropNameStr = String(raw.cropName);
+  return {
+    id: String(raw.id || `crop-${Date.now()}`),
+    cropId: String(raw.cropId || cropNameStr.toLowerCase().replace(/[^a-z]/g, "")),
+    cropName: cropNameStr,
+    variety: String(raw.variety || "Standard Hybrid"),
+    sowingDate: normalizeDateField(raw.sowingDate) || new Date().toISOString().split("T")[0],
+    plantingDate: normalizeDateField(raw.plantingDate),
+    expectedHarvestDate: normalizeDateField(raw.expectedHarvestDate),
+    actualHarvestDate: normalizeDateField(raw.actualHarvestDate),
+    plotName: String(raw.plotName || "Main Plot"),
+    gatNumber: String(raw.gatNumber || "Gat-1"),
+    area: Math.max(0.1, Number(raw.area) || 1),
+    areaUnit: raw.areaUnit === "hectare" || raw.areaUnit === "guntha" ? raw.areaUnit : "acre",
+    irrigationType: raw.irrigationType ? String(raw.irrigationType) : undefined,
+    soilType: raw.soilType ? String(raw.soilType) : undefined,
+    location: raw.location ? String(raw.location) : undefined,
+    season: raw.season ? String(raw.season) : undefined,
+    status: raw.status === "harvested" || raw.status === "archived" ? raw.status : "active",
+    notes: raw.notes ? String(raw.notes) : "",
+    clientRequestId: raw.clientRequestId ? String(raw.clientRequestId) : undefined,
+    createdAt: raw.createdAt ? String(raw.createdAt) : new Date().toISOString(),
+    updatedAt: raw.updatedAt ? String(raw.updatedAt) : undefined,
+  };
+}
+
+function normalizeCropsCollection(raw: unknown): UserCropRecord[] {
+  if (!raw) return [];
+  const list = Array.isArray(raw) ? raw : Object.values(raw as Record<string, unknown>);
+  return list
+    .map(normalizeCropRecord)
+    .filter((c): c is UserCropRecord => c !== null);
+}
+
+function generateInitialCropsFromProfile(uid: string, crops: string[], totalAcres: number): UserCropRecord[] {
+  if (!crops || crops.length === 0) return [];
   const acres = Math.max(1, totalAcres || 5);
   const perCropAcres = Math.max(1, Math.round((acres / crops.length) * 10) / 10);
 
   return crops.map((cropName, idx) => {
     const cropLower = cropName.toLowerCase().replace(/[^a-z]/g, "");
-    const master = CROP_MASTER_LIST.find((m) =>
-      m.id.toLowerCase().includes(cropLower) ||
-      cropLower.includes(m.id.toLowerCase()) ||
-      m.name.en.toLowerCase().includes(cropLower)
-    ) || CROP_MASTER_LIST[idx % CROP_MASTER_LIST.length];
+    const master =
+      CROP_MASTER_LIST.find(
+        (m) =>
+          m.id.toLowerCase().includes(cropLower) ||
+          cropLower.includes(m.id.toLowerCase()) ||
+          m.name.en.toLowerCase().includes(cropLower)
+      ) || CROP_MASTER_LIST[idx % CROP_MASTER_LIST.length];
 
-    // Calculate realistic sowing date between 30 and 70 days ago
-    const daysAgo = 35 + (idx * 20);
+    const daysAgo = 35 + idx * 20;
     const sowDate = new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-
-    const plotLetters = ["A", "B", "C", "D", "E"];
-    const plotLetter = plotLetters[idx % plotLetters.length];
+    const harvestDate = new Date(Date.now() + (120 - daysAgo) * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
 
     return {
       id: `crop-${uid}-${idx + 1}`,
@@ -144,74 +248,202 @@ function generateCropsFromUserProfile(uid: string, crops: string[], totalAcres: 
       cropName: `${master.name.en} (${master.name.mr || master.name.hi || ""})`,
       variety: master.varieties[0]?.name || "Certified Hybrid",
       sowingDate: sowDate,
-      plotName: `Farm Plot ${plotLetter}`,
-      gatNumber: `${100 + (idx * 12)}/${idx + 1}`,
-      area: idx === crops.length - 1 ? Math.max(1, Math.round((acres - (perCropAcres * (crops.length - 1))) * 10) / 10) : perCropAcres,
+      expectedHarvestDate: harvestDate,
+      plotName: `Farm Plot ${["A", "B", "C", "D", "E"][idx % 5]}`,
+      gatNumber: `${100 + idx * 12}/${idx + 1}`,
+      area:
+        idx === crops.length - 1
+          ? Math.max(1, Math.round((acres - perCropAcres * (crops.length - 1)) * 10) / 10)
+          : perCropAcres,
       areaUnit: "acre",
+      irrigationType: "Drip",
+      soilType: "Medium Black",
+      season: "Kharif",
       status: "active",
-      notes: `Registered with farm acreage. Soil health monitored.`,
-      createdAt: new Date().toISOString()
+      notes: "Registered from farm profile",
+      createdAt: new Date().toISOString(),
     };
   });
 }
 
-export async function GET(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const uidFromQuery = searchParams.get("uid");
-    const uidFromCookie = req.cookies.get("khetisaathi_uid")?.value;
-    const uid = uidFromQuery || uidFromCookie || "user-001";
+async function readUserCropsFromFirebase(uid: string): Promise<{ crops: UserCropRecord[]; initialized: boolean }> {
+  const byId = new Map<string, UserCropRecord>();
+  let initialized = false;
 
-    // 1. In-memory check
-    if (userCropsDb[uid] && userCropsDb[uid].length > 0) {
-      return NextResponse.json({
-        success: true,
-        crops: userCropsDb[uid],
-        masterList: CROP_MASTER_LIST
-      });
-    }
-
-    // 2. Realtime Database REST API check
+  if (adminDb) {
     try {
-      const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
-        signal: AbortSignal.timeout(2500)
-      });
-      if (res.ok) {
-        const remoteCrops = await res.json();
-        if (remoteCrops && Array.isArray(remoteCrops) && remoteCrops.length > 0) {
-          userCropsDb[uid] = remoteCrops;
-          return NextResponse.json({
-            success: true,
-            crops: remoteCrops,
-            masterList: CROP_MASTER_LIST
+      const snap = await adminDb.collection("users").doc(uid).collection("crops").get();
+      if (!snap.empty) {
+        initialized = true;
+        snap.docs.forEach((d) => {
+          const item = normalizeCropRecord({ id: d.id, ...d.data() });
+          if (item) byId.set(item.id, item);
+        });
+      }
+    } catch (err) {
+      console.warn("[Firestore] Read crops failed:", (err as Error)?.message);
+    }
+  }
+
+  if (adminRtdb) {
+    try {
+      const [cropsSnap, initSnap] = await Promise.all([
+        adminRtdb.ref(`users/${uid}/crops`).once("value"),
+        adminRtdb.ref(`users/${uid}/cropsInitialized`).once("value"),
+      ]);
+      if (initSnap.exists() && initSnap.val() === true) initialized = true;
+      if (cropsSnap.exists()) {
+        initialized = true;
+        normalizeCropsCollection(cropsSnap.val()).forEach((c) => {
+          if (!byId.has(c.id)) byId.set(c.id, c);
+        });
+      }
+    } catch (err) {
+      console.warn("[RTDB SDK] Read crops failed:", (err as Error)?.message);
+    }
+  } else {
+    try {
+      const [cropsRes, initRes] = await Promise.all([
+        fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, { signal: AbortSignal.timeout(4000) }),
+        fetch(`${RTDB_BASE_URL}/users/${uid}/cropsInitialized.json`, { signal: AbortSignal.timeout(3000) }),
+      ]);
+      if (initRes.ok) {
+        const flag = await initRes.json();
+        if (flag === true) initialized = true;
+      }
+      if (cropsRes.ok) {
+        const raw = await cropsRes.json();
+        if (raw !== null && raw !== undefined) {
+          initialized = true;
+          normalizeCropsCollection(raw).forEach((c) => {
+            if (!byId.has(c.id)) byId.set(c.id, c);
           });
         }
       }
-    } catch {
-      // Continue to profile lookup
+    } catch (err) {
+      console.warn("[RTDB REST] Read crops failed:", (err as Error)?.message);
     }
+  }
 
-    // 3. Generate tailored crops from user profile
-    const profile = await getUserProfile(uid);
-    const generated = generateCropsFromUserProfile(
-      uid,
-      profile?.crops || ["Cotton", "Soybean"],
-      profile?.acres || 7
-    );
+  return {
+    crops: Array.from(byId.values()).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || "")),
+    initialized,
+  };
+}
 
-    userCropsDb[uid] = generated;
+async function persistCropsToFirebase(uid: string, crops: UserCropRecord[]): Promise<void> {
+  const cleanList = JSON.parse(JSON.stringify(crops));
+  let persisted = false;
 
-    // Sync to Realtime DB in background
-    fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
+  if (adminRtdb) {
+    try {
+      await Promise.all([
+        adminRtdb.ref(`users/${uid}/crops`).set(cleanList),
+        adminRtdb.ref(`users/${uid}/cropsInitialized`).set(true),
+      ]);
+      persisted = true;
+    } catch (err) {
+      console.warn("[RTDB SDK] Sync crops failed:", (err as Error)?.message);
+    }
+  }
+
+  if (adminDb) {
+    try {
+      const col = adminDb.collection("users").doc(uid).collection("crops");
+      const existingSnap = await col.get();
+      const batch = adminDb.batch();
+      const keepIds = new Set(crops.map((c) => c.id));
+      existingSnap.docs.forEach((doc) => {
+        if (!keepIds.has(doc.id)) batch.delete(doc.ref);
+      });
+      cleanList.forEach((crop: UserCropRecord) => {
+        batch.set(col.doc(crop.id), crop);
+      });
+      await batch.commit();
+      persisted = true;
+    } catch (err) {
+      console.warn("[Firestore] Sync crops failed:", (err as Error)?.message);
+    }
+  }
+
+  if (!persisted) {
+    const rtdbRes = await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(generated)
+      body: JSON.stringify(cleanList),
+      signal: AbortSignal.timeout(5000),
+    });
+    await fetch(`${RTDB_BASE_URL}/users/${uid}/cropsInitialized.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(true),
+      signal: AbortSignal.timeout(3000),
     }).catch(() => {});
+    if (rtdbRes.ok) persisted = true;
+  }
+
+  if (!persisted) {
+    throw new Error("Failed saving crops to Firebase database.");
+  }
+}
+
+async function syncCropsToUserProfile(uid: string, crops: UserCropRecord[]) {
+  try {
+    const profile = await getUserProfile(uid);
+    const active = crops.filter((c) => c.status !== "archived");
+    const uniqueCropNames = Array.from(
+      new Set(
+        active.map((c) => {
+          const id = c.cropId || c.cropName.split(" ")[0] || "Crop";
+          return id.charAt(0).toUpperCase() + id.slice(1);
+        })
+      )
+    );
+    const totalAcres = active.reduce((sum, c) => {
+      const a = Number(c.area) || 0;
+      return sum + (c.areaUnit === "hectare" ? a * 2.471 : c.areaUnit === "guntha" ? a / 40 : a);
+    }, 0);
+
+    return await saveUserProfile(uid, {
+      crops: uniqueCropNames,
+      acres: totalAcres > 0 ? Math.round(totalAcres * 10) / 10 : profile.acres,
+    });
+  } catch (err) {
+    console.warn("Profile sync warning for crops:", (err as Error)?.message);
+    return null;
+  }
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const uid = resolveUid(req);
+    const { crops, initialized } = await readUserCropsFromFirebase(uid);
+
+    if (initialized) {
+      return NextResponse.json({
+        success: true,
+        crops,
+        masterList: CROP_MASTER_LIST,
+      });
+    }
+
+    // One-time initial seeding from verified demo/profile onboarding ONLY if Firebase has never been initialized for this uid
+    let seed: UserCropRecord[] = INITIAL_DEMO_CROPS[uid] || [];
+    if (seed.length === 0) {
+      const profile = await getUserProfile(uid);
+      if (profile?.crops?.length) {
+        seed = generateInitialCropsFromProfile(uid, profile.crops, profile.acres || 5);
+      }
+    }
+
+    if (seed.length > 0) {
+      await persistCropsToFirebase(uid, seed).catch(() => {});
+    }
 
     return NextResponse.json({
       success: true,
-      crops: generated,
-      masterList: CROP_MASTER_LIST
+      crops: seed,
+      masterList: CROP_MASTER_LIST,
     });
   } catch (error) {
     console.error("GET /api/crops error:", error);
@@ -222,140 +454,130 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => ({}));
-    const uidFromCookie = req.cookies.get("khetisaathi_uid")?.value;
-    const uid = body.uid || uidFromCookie || "user-001";
+    const uid = resolveUid(req, body.uid);
+    const numericArea = Number(body.area);
 
-    if (!body.cropName || !body.sowingDate || !body.area) {
+    if (!body.cropName || !body.sowingDate || !Number.isFinite(numericArea) || numericArea <= 0) {
       return NextResponse.json(
-        { success: false, error: "Missing required fields: cropName, sowingDate, area" },
+        { success: false, error: "Missing required fields: cropName, sowingDate, positive area" },
         { status: 400 }
       );
     }
 
-    // Ensure user crops list is loaded first so existing records are preserved
-    if (!userCropsDb[uid] || userCropsDb[uid].length === 0) {
-      try {
-        const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
-          signal: AbortSignal.timeout(2000)
+    const { crops: existing } = await readUserCropsFromFirebase(uid);
+    if (body.clientRequestId) {
+      const dup = existing.find((c) => c.clientRequestId === body.clientRequestId);
+      if (dup) {
+        return NextResponse.json({
+          success: true,
+          message: "Crop already recorded",
+          crop: dup,
+          crops: existing,
         });
-        if (res.ok) {
-          const remoteCrops = await res.json();
-          if (Array.isArray(remoteCrops) && remoteCrops.length > 0) {
-            userCropsDb[uid] = remoteCrops;
-          }
-        }
-      } catch {}
-
-      if (!userCropsDb[uid] || userCropsDb[uid].length === 0) {
-        const profile = await getUserProfile(uid);
-        userCropsDb[uid] = generateCropsFromUserProfile(
-          uid,
-          profile?.crops || ["Cotton", "Soybean"],
-          profile?.acres || 7
-        );
       }
     }
 
-    const newRecord: UserCropRecord = {
-      id: `crop-${Date.now()}`,
-      cropId: body.cropId || body.cropName.toLowerCase().replace(/[^a-z]/g, ""),
-      cropName: body.cropName,
-      variety: body.variety || "Standard Hybrid",
-      sowingDate: body.sowingDate,
-      plotName: body.plotName || "Main Plot",
-      gatNumber: body.gatNumber || "Gat-1",
-      area: Number(body.area) || 1,
-      areaUnit: body.areaUnit || "acre",
-      status: "active",
-      notes: body.notes || "",
-      createdAt: new Date().toISOString()
-    };
+    const nowIso = new Date().toISOString();
+    const newRecord = normalizeCropRecord({
+      ...body,
+      id: `crop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      area: numericArea,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    });
 
-    userCropsDb[uid].unshift(newRecord);
-
-    // Sync to Firebase Realtime Database
-    try {
-      await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(userCropsDb[uid])
-      });
-    } catch (rtdbErr) {
-      console.warn("RTDB crops save warning:", rtdbErr);
+    if (!newRecord) {
+      return NextResponse.json({ success: false, error: "Invalid crop payload" }, { status: 400 });
     }
 
-    // Synchronize new crop to user profile so Dashboard and Farm Action Agent recognize it immediately
-    let updatedProfile = null;
-    try {
-      const profile = await getUserProfile(uid);
-      const cropCleanName = body.cropId
-        ? (body.cropId.charAt(0).toUpperCase() + body.cropId.slice(1))
-        : (body.cropName.split(" ")[0] || "Crop");
-      const existingCrops = profile.crops || [];
-      if (!existingCrops.some((c) => c.toLowerCase() === cropCleanName.toLowerCase())) {
-        const updatedCrops = [...existingCrops, cropCleanName];
-        updatedProfile = await saveUserProfile(uid, {
-          crops: updatedCrops,
-          acres: Math.max(profile.acres, (profile.acres || 5) + (Number(body.area) || 1))
-        });
-      } else {
-        updatedProfile = profile;
-      }
-    } catch (profileErr) {
-      console.warn("Profile sync warning for added crop:", profileErr);
-    }
+    const nextCrops = [newRecord, ...existing];
+    await persistCropsToFirebase(uid, nextCrops);
+    const updatedProfile = await syncCropsToUserProfile(uid, nextCrops);
 
     return NextResponse.json({
       success: true,
       message: "Crop added successfully",
       crop: newRecord,
-      crops: userCropsDb[uid],
-      profile: updatedProfile
+      crops: nextCrops,
+      profile: updatedProfile,
     });
   } catch (error) {
     console.error("POST /api/crops error:", error);
-    return NextResponse.json({ success: false, error: "Failed to create crop record" }, { status: 500 });
+    return NextResponse.json({ success: false, error: "Failed to save crop to Firebase" }, { status: 500 });
   }
+}
+
+async function handleCropUpdate(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const uid = resolveUid(req, body.uid);
+    const id = body.id ? String(body.id) : "";
+
+    if (!id) {
+      return NextResponse.json({ success: false, error: "Crop id is required" }, { status: 400 });
+    }
+
+    const { crops: existing } = await readUserCropsFromFirebase(uid);
+    const idx = existing.findIndex((c) => c.id === id);
+    if (idx === -1) {
+      return NextResponse.json({ success: false, error: "Crop record not found" }, { status: 404 });
+    }
+
+    const merged = normalizeCropRecord({
+      ...existing[idx],
+      ...body,
+      id,
+      updatedAt: new Date().toISOString(),
+    });
+    if (!merged) {
+      return NextResponse.json({ success: false, error: "Invalid updated crop fields" }, { status: 400 });
+    }
+
+    const nextCrops = existing.map((c) => (c.id === id ? merged : c));
+    await persistCropsToFirebase(uid, nextCrops);
+    const updatedProfile = await syncCropsToUserProfile(uid, nextCrops);
+
+    return NextResponse.json({
+      success: true,
+      message: "Crop updated successfully",
+      crop: merged,
+      crops: nextCrops,
+      profile: updatedProfile,
+    });
+  } catch (error) {
+    console.error("PATCH /api/crops error:", error);
+    return NextResponse.json({ success: false, error: "Failed to update crop" }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  return handleCropUpdate(req);
+}
+
+export async function PUT(req: NextRequest) {
+  return handleCropUpdate(req);
 }
 
 export async function DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
-    const uidFromCookie = req.cookies.get("khetisaathi_uid")?.value;
-    const uid = searchParams.get("uid") || uidFromCookie || "user-001";
+    const uid = resolveUid(req);
 
     if (!id) {
       return NextResponse.json({ success: false, error: "Missing crop id" }, { status: 400 });
     }
 
-    if (!userCropsDb[uid] || userCropsDb[uid].length === 0) {
-      try {
-        const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
-          signal: AbortSignal.timeout(2000)
-        });
-        if (res.ok) {
-          const remote = await res.json();
-          if (Array.isArray(remote)) userCropsDb[uid] = remote;
-        }
-      } catch {}
-    }
-
-    if (userCropsDb[uid]) {
-      userCropsDb[uid] = userCropsDb[uid].filter((c) => c.id !== id);
-    }
-
-    // Sync to Firebase Realtime Database
-    fetch(`${RTDB_BASE_URL}/users/${uid}/crops.json`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(userCropsDb[uid] || [])
-    }).catch(() => {});
+    const { crops: existing } = await readUserCropsFromFirebase(uid);
+    const nextCrops = existing.filter((c) => c.id !== id);
+    await persistCropsToFirebase(uid, nextCrops);
+    const updatedProfile = await syncCropsToUserProfile(uid, nextCrops);
 
     return NextResponse.json({
       success: true,
-      message: "Crop record deleted",
-      crops: userCropsDb[uid] || []
+      message: "Crop record removed (historical expenses preserved)",
+      crops: nextCrops,
+      profile: updatedProfile,
     });
   } catch (error) {
     console.error("DELETE /api/crops error:", error);

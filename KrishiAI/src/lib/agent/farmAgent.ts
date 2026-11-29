@@ -30,7 +30,13 @@ import {
   type ValidationResult
 } from "./validator.ts";
 
-export const PROMPT_VERSION = "v1.2-farm-action-agent";
+export const PROMPT_VERSION = "v1.3-farm-action-agent";
+
+export function getISTDateKey(date: Date = new Date()): string {
+  // Format YYYY-MM-DD in Asia/Kolkata without UTC shift
+  const istMs = date.getTime() + 5.5 * 60 * 60 * 1000;
+  return new Date(istMs).toISOString().split("T")[0];
+}
 
 export interface FarmerAgentContext {
   uid: string;
@@ -44,6 +50,22 @@ export interface FarmerAgentContext {
   district?: string;
   state?: string;
   acres?: number;
+  soilType?: string;
+  soilPH?: number;
+  soilSummary?: string;
+  cropsList?: {
+    cropName: string;
+    variety?: string;
+    sowingDate?: string;
+    expectedHarvestDate?: string;
+    area?: number;
+    irrigationType?: string;
+    soilType?: string;
+    status?: string;
+  }[];
+  recentActivities?: { icon?: string; text: string; time?: string }[];
+  recentRecommendations?: { dateKey: string; message: string; crop?: string; urgency?: string }[];
+  previousFeedback?: { helpful?: boolean; acted?: boolean; actionMessage?: string; createdAt?: string }[];
   mock_weather?: any;
   mock_price?: any;
 }
@@ -337,6 +359,39 @@ export async function runFarmActionAgent(
   };
 
   // 1. PRIMARY: Anthropic Claude with Tool-Calling Loop (up to 6 steps) & Prompt Caching
+  const historyBlock =
+    farmer.recentRecommendations && farmer.recentRecommendations.length > 0
+      ? `Recent 7-Day Recommendations (AVOID repeating identical advice unless urgent weather/pest hazard requires it):\n${farmer.recentRecommendations
+          .slice(0, 7)
+          .map((r) => `- [${r.dateKey}] (${r.crop || defaultCrop}): ${r.message}`)
+          .join("\n")}`
+      : "No recent recommendation history yet.";
+
+  const completedBlock =
+    farmer.previousFeedback && farmer.previousFeedback.length > 0
+      ? `Previous Farmer Feedback & Completed Actions:\n${farmer.previousFeedback
+          .slice(0, 5)
+          .map((f) => `- Helpful: ${Boolean(f.helpful)}, Done: ${Boolean(f.acted)} | ${f.actionMessage || ""}`)
+          .join("\n")}`
+      : "No feedback logged yet.";
+
+  const allCropsBlock =
+    farmer.cropsList && farmer.cropsList.length > 0
+      ? farmer.cropsList
+          .filter((c) => c.status !== "archived")
+          .map(
+            (c) =>
+              `${c.cropName} (${c.variety || "Standard"}, ${c.area || "?"} ac, sown ${c.sowingDate || "Unknown"}, irrigation: ${c.irrigationType || "Not specified"}, soil: ${c.soilType || "Not specified"})`
+          )
+          .join("; ")
+      : `${defaultCrop} (Sowing: ${farmer.sowing_date || "Unknown"})`;
+
+  const soilContext = farmer.soilSummary || farmer.soilType || "Not recorded in database (do not guess soil pH/nutrients)";
+  const activitiesBlock =
+    farmer.recentActivities && farmer.recentActivities.length > 0
+      ? farmer.recentActivities.slice(0, 4).map((a) => `- ${a.text} (${a.time || ""})`).join("\n")
+      : "None recorded";
+
   if (anthropicApiKey) {
     try {
       modelUsed = "claude-3-5-haiku-20241022";
@@ -345,13 +400,24 @@ export async function runFarmActionAgent(
           role: "user",
           content: `Farmer Profile:
 Name: ${farmer.name || "Farmer"}
-Crop: ${defaultCrop}
+Landholding: ${farmer.acres || "Unknown"} acres
+Primary Crop: ${defaultCrop}
 Sowing Date: ${farmer.sowing_date || "Unknown"}
-District: ${farmer.district || "Nashik"}
+Registered Crops: ${allCropsBlock}
+Soil Information: ${soilContext}
+District: ${farmer.district || "Nashik"}, ${farmer.state || "Maharashtra"}
 Latitude: ${coords.lat}, Longitude: ${coords.lon}
-Language: ${lang}
+Date (IST): ${getISTDateKey()}
+Target Language: ${lang}
 
-Please use your tools in a loop to determine the growth stage, check the 3-day weather forecast, check mandi prices and knowledge base, and give the farmer the ONE single most useful action in JSON.`
+Recent Farm Activities:
+${activitiesBlock}
+
+${historyBlock}
+
+${completedBlock}
+
+Use your tools in a loop to inspect crop stage, 3-day weather forecast, mandi prices, and verified crop knowledge, then return the ONE most useful non-repetitive action in JSON.`
         }
       ];
 
@@ -461,13 +527,20 @@ Please use your tools in a loop to determine the growth stage, check the 3-day w
 
       const promptUser = `Farmer Details:
 Crop: ${defaultCrop}
+Landholding: ${farmer.acres || "Unknown"} acres
 Sowing Date: ${farmer.sowing_date || "Not Provided"}
+Registered Crops: ${allCropsBlock}
+Soil Info: ${soilContext}
+Date (IST): ${getISTDateKey()}
 Stage Info: ${JSON.stringify(cropStageResult)}
 Weather Forecast (3 Days): ${JSON.stringify(weatherResult)}
 Market Price: ${JSON.stringify(mandiResult)}
 Knowledge Base Rules: ${JSON.stringify(knowledgeResult)}
 
-Decide the ONE most critical action for the farmer in ${lang} and return JSON { urgency, message, reason }.`;
+${historyBlock}
+${completedBlock}
+
+Decide the ONE most critical non-repetitive action for the farmer in ${lang} and return JSON { urgency, message, reason }. Never invent missing soil/crop data.`;
 
       const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${geminiApiKey}`;
       const geminiRes = await fetch(geminiUrl, {
@@ -496,57 +569,96 @@ Decide the ONE most critical action for the farmer in ${lang} and return JSON { 
     }
   }
 
-  // 3. TERTIARY: Rule-Based Deterministic Engine (Zero Network / Total Offline Guarantee)
+  // 3. TERTIARY: Rule-Based Deterministic Engine (Trilingual mr/hi/en + 7-day non-repetition rotation)
   if (!rawJsonResult) {
     modelUsed = "deterministic-agri-engine";
     const stageInfo = get_crop_stage(defaultCrop, farmer.sowing_date);
+    toolExecutions.push({
+      tool: "get_crop_stage",
+      input: { crop: defaultCrop, sowing_date: farmer.sowing_date },
+      output: stageInfo,
+    });
     const weatherInfo = await runTool("get_weather_forecast", coords);
+    toolExecutions.push({
+      tool: "get_weather_forecast",
+      input: coords,
+      output: weatherInfo,
+    });
     const mandiInfo = await runTool("get_mandi_price", { crop: defaultCrop, district: farmer.district });
+    toolExecutions.push({
+      tool: "get_mandi_price",
+      input: { crop: defaultCrop, district: farmer.district },
+      output: mandiInfo,
+    });
+
+    const recentMsgs = (farmer.recentRecommendations || []).map((r) => (r.message || "").toLowerCase());
+    const wasRecentlySent = (candidate: string) => {
+      const prefix = candidate.toLowerCase().slice(0, 32);
+      return recentMsgs.some((m) => m.includes(prefix));
+    };
 
     if (weatherInfo.rain_probability_max_next_24h >= 60) {
       const hours = weatherInfo.high_rain_hours_next_24h && weatherInfo.high_rain_hours_next_24h.length > 0
         ? weatherInfo.high_rain_hours_next_24h.slice(0, 3).join(", ")
-        : (lang === "mr" ? "दुपारी २ वाजता" : "दोपहर २ बजे");
+        : (lang === "mr" ? "दुपारी २ वाजता" : lang === "hi" ? "दोपहर २ बजे" : "around 2:00 PM");
 
       if (lang === "mr") {
         rawJsonResult = {
           urgency: "high",
-          message: `उद्या ${hours} वाजता पावसाची दाट शक्यता आहे. कोणतीही औषध फवारणी किंवा खत टाकणे तातडीने पुढे ढकला. शेतातील पाण्याचा निचरा योग्य ठेवा.`,
+          message: `उद्या ${hours} वाजता पावसाची दाट शक्यता आहे. ${defaultCrop} पिकावर औषध फवारणी किंवा खत टाकणे तातडीने पुढे ढकला. शेतातील पाण्याचा निचरा योग्य ठेवा.`,
           reason: `${weatherInfo.rain_probability_max_next_24h}% पावसाची शक्यता असल्याने फवारणी वाहून जाण्याचा धोका आहे.`
+        };
+      } else if (lang === "hi") {
+        rawJsonResult = {
+          urgency: "high",
+          message: `कल ${hours} के दौरान तेज बारिश की संभावना है। ${defaultCrop} फसल पर छिड़काव या यूरिया डालना तुरंत टालें। खेत से जल निकासी की व्यवस्था दुरुस्त रखें।`,
+          reason: `${weatherInfo.rain_probability_max_next_24h}% बारिश के पूर्वानुमान के कारण छिड़काव निष्फल हो जाएगा।`
         };
       } else {
         rawJsonResult = {
           urgency: "high",
-          message: `कल ${hours} के दौरान तेज बारिश की संभावना है। किसी भी प्रकार का छिड़काव अथवा यूरिया छिड़कना तुरंत टालें। खेत से जल निकासी की व्यवस्था दुरुस्त रखें।`,
-          reason: `${weatherInfo.rain_probability_max_next_24h}% बारिश के पूर्वानुमान के कारण छिड़काव निष्फल हो जाएगा।`
+          message: `Heavy rain probability (${weatherInfo.rain_probability_max_next_24h}%) is forecast around ${hours}. Postpone spraying or fertilizer application on ${defaultCrop}. Inspect field drainage channels immediately.`,
+          reason: `Upcoming rainfall around ${hours} can wash away inputs and trigger waterlogging.`
         };
       }
     } else if (weatherInfo.temp_max >= 38) {
       if (lang === "mr") {
         rawJsonResult = {
           urgency: "high",
-          message: `तापमान ३८ अंशांच्या पुढे जात असल्याने पिकावर उष्णतेचा ताण येईल. पिकांना संध्याकाळी हलके पाणी द्यावे. दुपारच्या उन्हात पाणी देणे टाळा.`,
+          message: `तापमान ३८ अंशांच्या पुढे जात असल्याने ${defaultCrop} पिकावर उष्णतेचा ताण येईल. पिकांना संध्याकाळी हलके पाणी द्यावे. दुपारच्या उन्हात पाणी देणे टाळा.`,
           reason: "अति उष्णतेमुळे फुलगळ व बाष्पीभवनाचा वेग वाढतो."
+        };
+      } else if (lang === "hi") {
+        rawJsonResult = {
+          urgency: "high",
+          message: `अधिक तापमान होने के कारण ${defaultCrop} पर गर्मी का तनाव रहेगा। शाम के समय हल्की सिंचाई करें। दोपहर की तेज धूप में सिंचाई से बचें।`,
+          reason: "अत्यधिक तापमान से नमी तेजी से उड़ती है।"
         };
       } else {
         rawJsonResult = {
           urgency: "high",
-          message: `अधिक तापमान होने के कारण फसल पर गर्मी का तनाव रहेगा। शाम के समय हल्की सिंचाई करें। दोपहर की तेज धूप में सिंचाई से बचें।`,
-          reason: "अत्यधिक तापमान से नमी तेजी से उड़ती है।"
+          message: `High daytime temperatures (${Math.round(weatherInfo.temp_max)}°C) increase heat stress on ${defaultCrop}. Schedule light irrigation in the cool evening hours. Avoid midday watering to cut evaporation loss.`,
+          reason: "High temperatures speed up soil moisture loss and increase flower shedding."
         };
       }
     } else if (weatherInfo.wind_speed_max_kmh >= 22) {
       if (lang === "mr") {
         rawJsonResult = {
           urgency: "medium",
-          message: `जोरदार वारे वाहत असल्याने औषध फवारणी करू नका. झाडांना आधार द्या आणि शेतात पाणी देणे पुढे ढकला. हवा शांत झाल्यावरच शेतीकामे करा.`,
+          message: `जोरदार वारे वाहत असल्याने औषध फवारणी करू नका. ${defaultCrop} झाडांना आधार द्या आणि शेतात पाणी देणे पुढे ढकला. हवा शांत झाल्यावरच शेतीकामे करा.`,
           reason: "वाऱ्यामुळे फवारणीचे औषध उडून वाया जाते व झाडे लोळण्याचा धोका असतो."
+        };
+      } else if (lang === "hi") {
+        rawJsonResult = {
+          urgency: "medium",
+          message: `तेज हवाएं चलने के कारण पत्तियों पर छिड़काव कार्य टालें। ${defaultCrop} पौधों को गिरने से बचाएं और सिंचाई रोकें। हवा शांत होने पर ही कार्य करें।`,
+          reason: "तेज हवा से स्प्रे का नुकसान होता है और फसल झुकने का खतरा रहता है।"
         };
       } else {
         rawJsonResult = {
           urgency: "medium",
-          message: `तेज हवाएं चलने के कारण पत्तियों पर छिड़काव कार्य टालें। पौधों को गिरने से बचाएं और सिंचाई रोकें। हवा शांत होने पर ही कार्य करें।`,
-          reason: "तेज हवा से स्प्रे का नुकसान होता है और फसल झुकने का खतरा रहता है।"
+          message: `Strong winds (${Math.round(weatherInfo.wind_speed_max_kmh)} km/h) raise spray drift risk on ${defaultCrop}. Postpone foliar spraying and check plant support. Resume field sprays once wind slows down.`,
+          reason: "Strong wind reduces spray effectiveness and increases lodging risk."
         };
       }
     } else if (mandiInfo.trend === "rising" && (mandiInfo.modal_price >= 2000 || (mandiInfo.trend_pct && mandiInfo.trend_pct > 1.5))) {
@@ -556,11 +668,17 @@ Decide the ONE most critical action for the farmer in ${lang} and return JSON { 
           message: `बाजार समितीत ${defaultCrop}चे दर सुधारले असून मागणी चांगली आहे. तयार माल स्वच्छ करून प्रतवारीनुसार विक्रीचा विचार करू शकता. हवामान स्वच्छ राहील.`,
           reason: "मंडीतील भाव तेजीत असल्याने शेतकऱ्याला चांगला परतावा मिळू शकतो."
         };
-      } else {
+      } else if (lang === "hi") {
         rawJsonResult = {
           urgency: "medium",
           message: `मंडी में ${defaultCrop} के भाव में तेजी देखी जा रही है। यदि फसल पकी और सूखी तैयार है तो बाजार में बिक्री की योजना बना सकते हैं। मौसम अनुकूल रहेगा।`,
           reason: "बाजार भाव में उछाल का लाभ लेने के लिए बिक्री का विचार किया जा सकता है।"
+        };
+      } else {
+        rawJsonResult = {
+          urgency: "medium",
+          message: `${defaultCrop} APMC market rates are firming up around your region. Clean and grade any mature harvested produce before mandi dispatch. Market prices are informational only.`,
+          reason: "Favorable mandi price trend supports graded selling of ready produce."
         };
       }
     } else if (stageInfo.data_status === "missing_sowing_date") {
@@ -570,27 +688,84 @@ Decide the ONE most critical action for the farmer in ${lang} and return JSON { 
           message: `आपल्या ${defaultCrop} पिकाची पेरणीची तारीख नोंदवलेली नाही. कृपया अचूक वाढीच्या टप्प्यासाठी पिकांची माहिती अद्ययावत करा. हवामान सध्या सामान्य आहे.`,
           reason: "पेरणीची तारीख नसल्यामुळे अचूक वाढीचा टप्पा सांगता येत नाही."
         };
-      } else {
+      } else if (lang === "hi") {
         rawJsonResult = {
           urgency: "low",
           message: `आपकी ${defaultCrop} फसल की बुवाई की तारीख दर्ज नहीं है। सटीक परामर्श हेतु फसल विवरण अपडेट करें। वर्तमान मौसम सामान्य बना हुआ है।`,
           reason: "बुवाई की तारीख उपलब्ध न होने से सामान्य सूचना दी गई।"
         };
-      }
-    } else {
-      if (lang === "mr") {
-        rawJsonResult = {
-          urgency: "low",
-          message: `हवामान स्वच्छ असून पिकाची वाढ समाधानकारक आहे. सध्या कोणतीही तातडीची कृती करण्याची गरज नाही. आपले नियमित आंतरमशागतीचे काम सुरू ठेवा.`,
-          reason: "हवामान अनुकूल असून पिकावर कोणताही धोका नाही."
-        };
       } else {
         rawJsonResult = {
           urgency: "low",
-          message: `मौसम साफ है और फसल की स्थिति सामान्य बनी हुई है। अभी किसी आपातकालीन कार्य की आवश्यकता नहीं है। निर्धारित कृषि कार्य जारी रखें।`,
-          reason: "मौसम अनुकूल है और कोई जोखिम नहीं है।"
+          message: `Your ${defaultCrop} sowing date is missing in the profile. Update sowing details so stage guidance stays accurate. Current field weather remains stable.`,
+          reason: "Missing sowing date prevents exact crop growth-stage estimation."
         };
       }
+    } else {
+      const stageName =
+        lang === "mr"
+          ? stageInfo.stage_name_mr
+          : lang === "hi"
+          ? stageInfo.stage_name_hi
+          : stageInfo.stage_name_en;
+      const candidates =
+        lang === "mr"
+          ? [
+              {
+                urgency: "low" as const,
+                message: `हवामान स्वच्छ असून ${defaultCrop} पिकाची वाढ (${stageName}) समाधानकारक आहे. सध्या कोणतीही तातडीची कृती करण्याची गरज नाही. आपले नियमित आंतरमशागतीचे काम सुरू ठेवा.`,
+                reason: "हवामान अनुकूल असून पिकावर कोणताही धोका नाही."
+              },
+              {
+                urgency: "low" as const,
+                message: `${defaultCrop} (${stageName}, ${stageInfo.days_after_sowing} दिवस) पिकाच्या पानांवर कीड किंवा रोगाची सुरुवातीची लक्षणे तपासा. फवारणी सल्ल्यासाठी स्थानिक केव्हीकेशी संपर्क साधा.`,
+                reason: `${stageName} टप्प्यात लवकर पाहणी केल्यास पिकाचे नुकसान टाळता येते.`
+              },
+              {
+                urgency: "low" as const,
+                message: `${defaultCrop} शेतातील मुळांजवळील ओलावा हाताने तपासा आणि गरज असल्यासच सिंचन करा. तणनियंत्रणाकडे लक्ष द्या.`,
+                reason: `${farmer.district || "स्थानिक"} हवामानानुसार संतुलित ओलावा पिकाच्या निरोगी वाढीसाठी उपयुक्त आहे.`
+              }
+            ]
+          : lang === "hi"
+          ? [
+              {
+                urgency: "low" as const,
+                message: `मौसम साफ है और ${defaultCrop} (${stageName}) फसल की स्थिति सामान्य बनी हुई है। अभी किसी आपातकालीन कार्य की आवश्यकता नहीं है। निर्धारित कृषि कार्य जारी रखें।`,
+                reason: "मौसम अनुकूल है और कोई जोखिम नहीं है।"
+              },
+              {
+                urgency: "low" as const,
+                message: `${defaultCrop} (${stageName}, ${stageInfo.days_after_sowing} दिन) की पत्तियों के निचले हिस्से में कीट या रोग के लक्षण देखें। किसी भी उपचार हेतु स्थानीय केवीके से पूछें।`,
+                reason: `${stageName} अवस्था में समय पर जांच से फसल सुरक्षित रहती है।`
+              },
+              {
+                urgency: "low" as const,
+                message: `${defaultCrop} खेत में मिट्टी की नमी की जांच करें और आवश्यकता अनुसार ही हल्की सिंचाई करें। खेत से अतिरिक्त पानी न जमा होने दें।`,
+                reason: "संतुलित नमी जड़ों की स्वस्थ बढ़वार बनाए रखती है।"
+              }
+            ]
+          : [
+              {
+                urgency: "low" as const,
+                message: `Your ${defaultCrop} crop is in '${stageName}' (${stageInfo.days_after_sowing} DAS) under clear conditions. Inspect leaf undersides for early pest symptoms. Consult your local KVK before any input treatment.`,
+                reason: `Early field scouting during ${stageName} helps protect yield.`
+              },
+              {
+                urgency: "low" as const,
+                message: `Check topsoil moisture around your ${defaultCrop} crop before scheduling irrigation. Keep field rows weed-free and verify drainage channels.`,
+                reason: "Balanced soil moisture prevents root stress during active growth."
+              },
+              {
+                urgency: "low" as const,
+                message: `Walk across different plots of your ${defaultCrop} crop to inspect canopy uniformity and leaf color. Contact your local Agriculture Officer if stress appears.`,
+                reason: "Routine scouting confirms steady crop development."
+              }
+            ];
+
+      rawJsonResult =
+        candidates.find((c) => !wasRecentlySent(c.message)) ||
+        candidates[new Date().getDate() % candidates.length];
     }
   }
 

@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   compress: true,
+  serverExternalPackages: ["firebase-admin", "@google-cloud/firestore", "bcryptjs"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "openweathermap.org" },

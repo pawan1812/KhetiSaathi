@@ -65,7 +65,7 @@ export default function AuthScreen({
   };
 
   const handleDemoSelect = (farmer: FarmerUser) => {
-    const user = loginWithDemoFarmer(farmer.id);
+    const user = loginWithDemoFarmer(farmer.id || farmer.uid);
     onLoginSuccess(user);
   };
 
@@ -255,7 +255,7 @@ export default function AuthScreen({
               : "Select Verified Farmer Profile:"}
           </Text>
 
-          {DEMO_FARMERS.map((farmer) => (
+          {DEMO_FARMERS.map((farmer: any) => (
             <TouchableOpacity
               key={farmer.id}
               style={styles.farmerCard}

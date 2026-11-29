@@ -1,7 +1,7 @@
 import { getApps, initializeApp, cert, type App } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { getDatabase, type Database } from "firebase-admin/database";
-import { getAuth, type Auth } from "firebase-admin/auth";
+import type { Auth } from "firebase-admin/auth";
 
 let adminApp: App | null = null;
 let adminDb: Firestore | null = null;
@@ -43,10 +43,26 @@ try {
   if (adminApp) {
     adminDb = getFirestore(adminApp);
     adminRtdb = getDatabase(adminApp);
-    adminAuth = getAuth(adminApp);
   }
 } catch (error) {
   console.warn("[Firebase Admin] Initialization warning (REST API fallback active):", (error as Error)?.message);
+}
+
+/**
+ * Lazy-load Firebase Admin Auth dynamically only if explicitly needed, avoiding eager
+ * jwks-rsa -> jose CJS/ESM require() incompatibilities in serverless runtimes.
+ */
+export async function getAdminAuth(): Promise<Auth | null> {
+  if (adminAuth) return adminAuth;
+  if (!adminApp) return null;
+  try {
+    const { getAuth } = await import("firebase-admin/auth");
+    adminAuth = getAuth(adminApp);
+    return adminAuth;
+  } catch (err) {
+    console.warn("[Firebase Admin] Auth lazy-load warning:", (err as Error)?.message);
+    return null;
+  }
 }
 
 export { adminApp, adminDb, adminRtdb, adminAuth };

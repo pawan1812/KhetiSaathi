@@ -88,7 +88,7 @@ export default function Dashboard() {
         </motion.div>
 
         {/* ── PROACTIVE FARM ACTION AGENT CARD ── */}
-        <motion.div variants={up}>
+        <motion.div id="today-farm-action" variants={up}>
           <TodayFarmActionCard uid={user?.uid} />
         </motion.div>
 

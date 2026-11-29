@@ -1,6 +1,6 @@
 "use client";
 import AppShell from "@/components/layout/AppShell";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { farmerProfile } from "@/lib/mockData";
 import { useAppStore } from "@/lib/store";
@@ -105,14 +105,77 @@ export default function SettingsPage() {
   const [editDistrict, setEditDistrict] = useState(currentUser?.district || "Nagpur");
   const [editVillage, setEditVillage] = useState(currentUser?.village || "Kalmeshwar");
 
-  const [notifications, setNotifications] = useState({
-    priceAlerts: true,
-    schemeDeadlines: true,
-    aiAdvisories: true,
-    crisisAlerts: true,
-    weather: true,
+  const [notifPrefs, setNotifPrefs] = useState({
+    enabled: true,
+    dailyFarmAction: true,
+    weatherAlerts: true,
+    irrigationReminders: true,
+    cropReminders: true,
+    fertilizerReminders: true,
+    morningTime: "07:00",
+    eveningEnabled: false,
+    eveningTime: "18:00",
+    language: "mr" as "en" | "hi" | "mr",
   });
+  const [loadingNotifPrefs, setLoadingNotifPrefs] = useState(false);
+  const [savingNotifPrefs, setSavingNotifPrefs] = useState(false);
+  const [notifSaveMsg, setNotifSaveMsg] = useState<string | null>(null);
   const [offlineMode, setOfflineMode] = useState(false);
+
+  useEffect(() => {
+    const uid = user?.uid;
+    if (!uid) return;
+    let active = true;
+    setLoadingNotifPrefs(true);
+    fetch(`/api/notifications/preferences?uid=${encodeURIComponent(uid)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (active && data?.success && data.preferences) {
+          setNotifPrefs({
+            enabled: data.preferences.enabled ?? true,
+            dailyFarmAction: data.preferences.dailyFarmAction ?? true,
+            weatherAlerts: data.preferences.weatherAlerts ?? true,
+            irrigationReminders: data.preferences.irrigationReminders ?? true,
+            cropReminders: data.preferences.cropReminders ?? true,
+            fertilizerReminders: data.preferences.fertilizerReminders ?? true,
+            morningTime: data.preferences.morningTime || "07:00",
+            eveningEnabled: Boolean(data.preferences.eveningEnabled),
+            eveningTime: data.preferences.eveningTime || "18:00",
+            language: data.preferences.language || "mr",
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingNotifPrefs(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.uid]);
+
+  const handleSaveNotifPrefs = async () => {
+    setSavingNotifPrefs(true);
+    setNotifSaveMsg(null);
+    try {
+      const res = await fetch("/api/notifications/preferences", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ uid: user?.uid || "user-default", ...notifPrefs }),
+      });
+      const data = await res.json();
+      if (data?.success) {
+        setNotifSaveMsg("Saved to Firebase");
+        setTimeout(() => setNotifSaveMsg(null), 3000);
+      } else {
+        setNotifSaveMsg(data?.error || "Failed to save");
+      }
+    } catch {
+      setNotifSaveMsg("Network error saving preferences");
+    } finally {
+      setSavingNotifPrefs(false);
+    }
+  };
 
   // Toggle crop selection
   const handleToggleCrop = (cropName: string) => {
@@ -436,40 +499,120 @@ export default function SettingsPage() {
         </motion.div>
 
         {/* Notifications */}
-        <motion.div variants={item} className="gc overflow-hidden">
-          <div className="flex items-center gap-2 p-5 pb-3">
-            <Bell className="w-5 h-5 text-emerald-600" />
-            <h3 className="font-bold text-[var(--text-primary)]">Notifications & Alerts</h3>
+        <motion.div id="notifications" variants={item} className="gc overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 p-5 pb-3">
+            <div className="flex items-center gap-2">
+              <Bell className="w-5 h-5 text-emerald-600" />
+              <div>
+                <h3 className="font-bold text-[var(--text-primary)]">Smart Farming Notifications & Preferences</h3>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Daily morning AI advice, weather & crop reminders saved in Firebase
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={handleSaveNotifPrefs}
+              disabled={savingNotifPrefs || loadingNotifPrefs}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-60 transition"
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span>{savingNotifPrefs ? "Saving..." : "Save Notification Prefs"}</span>
+            </button>
           </div>
+          {notifSaveMsg && (
+            <div className="mx-5 mb-2 px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+              {notifSaveMsg}
+            </div>
+          )}
           <div className="divide-y divide-[var(--border)]">
             <Toggle
-              enabled={notifications.priceAlerts}
-              onToggle={() => setNotifications({ ...notifications, priceAlerts: !notifications.priceAlerts })}
-              label="APMC Mandi Price Alerts"
-              desc="SMS and push alerts when crop prices breach target levels"
+              enabled={notifPrefs.enabled}
+              onToggle={() => setNotifPrefs((p) => ({ ...p, enabled: !p.enabled }))}
+              label="Enable All Smart Farming Notifications"
+              desc="Master switch for in-app alerts, push delivery & scheduled farm digests"
               icon={<Bell className="w-4 h-4" />}
             />
             <Toggle
-              enabled={notifications.weather}
-              onToggle={() => setNotifications({ ...notifications, weather: !notifications.weather })}
-              label="Agro-Weather Radar Warnings"
-              desc="Rainfall, high wind, and frost alerts from Open-Meteo"
+              enabled={notifPrefs.dailyFarmAction}
+              onToggle={() => setNotifPrefs((p) => ({ ...p, dailyFarmAction: !p.dailyFarmAction }))}
+              label="Daily Today's Farm Action Advice"
+              desc="Personalized AI daily recommendation for your active crops & weather"
               icon={<Bell className="w-4 h-4" />}
             />
             <Toggle
-              enabled={notifications.schemeDeadlines}
-              onToggle={() => setNotifications({ ...notifications, schemeDeadlines: !notifications.schemeDeadlines })}
-              label="Government Scheme Deadlines"
-              desc="Reminders for PM-Kisan e-KYC and Namo Shetkari verification"
+              enabled={notifPrefs.weatherAlerts}
+              onToggle={() => setNotifPrefs((p) => ({ ...p, weatherAlerts: !p.weatherAlerts }))}
+              label="Weather & Rain Warnings"
+              desc="Rainfall, heatwave, storm & wind alerts from Open-Meteo"
               icon={<Bell className="w-4 h-4" />}
             />
             <Toggle
-              enabled={notifications.crisisAlerts}
-              onToggle={() => setNotifications({ ...notifications, crisisAlerts: !notifications.crisisAlerts })}
-              label="Fertilizer Crisis Monitor"
-              desc="Urgent notifications regarding Hormuz supply shocks and urea allocations"
+              enabled={notifPrefs.irrigationReminders}
+              onToggle={() => setNotifPrefs((p) => ({ ...p, irrigationReminders: !p.irrigationReminders }))}
+              label="Irrigation & Soil Moisture Reminders"
+              desc="Crop water schedule and moisture preservation reminders"
               icon={<Bell className="w-4 h-4" />}
             />
+            <Toggle
+              enabled={notifPrefs.cropReminders}
+              onToggle={() => setNotifPrefs((p) => ({ ...p, cropReminders: !p.cropReminders }))}
+              label="Crop Growth, Pest & Activity Reminders"
+              desc="Growth stage milestones, pest risk scouting & pending farm activity alerts"
+              icon={<Bell className="w-4 h-4" />}
+            />
+            <Toggle
+              enabled={notifPrefs.fertilizerReminders}
+              onToggle={() => setNotifPrefs((p) => ({ ...p, fertilizerReminders: !p.fertilizerReminders }))}
+              label="Fertilizer Timing Alerts"
+              desc="Stage-based nutrient & top-dressing reminders"
+              icon={<Bell className="w-4 h-4" />}
+            />
+            <Toggle
+              enabled={notifPrefs.eveningEnabled}
+              onToggle={() => setNotifPrefs((p) => ({ ...p, eveningEnabled: !p.eveningEnabled }))}
+              label="Optional Evening Farm Follow-up (6:00 PM)"
+              desc="Second daily check-in for uncompleted tasks or next-day prep"
+              icon={<Bell className="w-4 h-4" />}
+            />
+          </div>
+          <div className="p-4 border-t border-[var(--border)] grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[var(--bg-muted)]/40">
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase mb-1">
+                Morning Delivery Time (IST)
+              </label>
+              <input
+                type="time"
+                value={notifPrefs.morningTime}
+                onChange={(e) => setNotifPrefs((p) => ({ ...p, morningTime: e.target.value || "07:00" }))}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)]"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase mb-1">
+                Evening Time (Optional)
+              </label>
+              <input
+                type="time"
+                disabled={!notifPrefs.eveningEnabled}
+                value={notifPrefs.eveningTime}
+                onChange={(e) => setNotifPrefs((p) => ({ ...p, eveningTime: e.target.value || "18:00" }))}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)] disabled:opacity-50"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] font-bold text-[var(--text-muted)] uppercase mb-1">
+                Notification Language
+              </label>
+              <select
+                value={notifPrefs.language}
+                onChange={(e) => setNotifPrefs((p) => ({ ...p, language: e.target.value as "en" | "hi" | "mr" }))}
+                className="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--bg-card)] text-sm text-[var(--text-primary)]"
+              >
+                <option value="mr">मराठी (Marathi)</option>
+                <option value="hi">हिन्दी (Hindi)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
           </div>
         </motion.div>
 

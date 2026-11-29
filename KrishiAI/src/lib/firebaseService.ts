@@ -3,10 +3,22 @@ import { DEMO_USERS, type DemoUser } from "./userAuth.ts";
 
 export interface UserExpense {
   id: string;
+  title?: string;
   category: string;
   amount: number;
   date: string;
+  cropId?: string;
+  cropName?: string;
+  quantity?: number;
+  unit?: string;
+  vendor?: string;
+  paymentMethod?: string;
+  description?: string;
   notes: string;
+  receiptUri?: string;
+  clientRequestId?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface UserCropPrediction {
@@ -179,13 +191,14 @@ export async function saveUserProfile(uid: string, updates: Partial<DemoUser>): 
 
   inMemoryUserCache[uid] = updated;
 
-  // 1. Direct REST PUT to Realtime Database
+  // 1. Awaited direct REST PUT to Realtime Database (prevents Vercel serverless drop)
   try {
-    fetch(`${RTDB_BASE_URL}/users/${uid}/profile.json`, {
+    await fetch(`${RTDB_BASE_URL}/users/${uid}/profile.json`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(updated),
-    }).catch(() => {});
+      signal: AbortSignal.timeout(3000),
+    });
   } catch (err: unknown) {
     console.warn(`[RTDB REST] Save failed for ${uid}:`, (err as Error)?.message);
   }
@@ -200,7 +213,7 @@ export async function saveUserProfile(uid: string, updates: Partial<DemoUser>): 
     }
   }
 
-  // 2. Write to Realtime Database
+  // 3. Write to Realtime Database SDK
   if (adminRtdb) {
     try {
       await adminRtdb.ref(`users/${uid}/profile`).set(updated);
@@ -216,56 +229,189 @@ export async function saveUserProfile(uid: string, updates: Partial<DemoUser>): 
 // -------------------------------------------------------------
 // EXPENSES METHODS (Firestore + Realtime DB)
 // -------------------------------------------------------------
+function normalizeExpenseList(raw: unknown): UserExpense[] {
+  if (!raw) return [];
+  const items = Array.isArray(raw) ? raw : Object.values(raw as Record<string, unknown>);
+  return items
+    .filter((item): item is UserExpense => Boolean(item && typeof item === "object" && (item as UserExpense).id))
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+}
+
 export async function getUserExpenses(uid: string): Promise<UserExpense[]> {
+  const byId = new Map<string, UserExpense>();
+
   if (adminDb) {
     try {
       const snap = await adminDb.collection("users").doc(uid).collection("expenses").orderBy("date", "desc").get();
       if (!snap.empty) {
-        return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<UserExpense, "id">) }));
+        snap.docs.forEach((d) => {
+          const item = { id: d.id, ...(d.data() as Omit<UserExpense, "id">) };
+          byId.set(item.id, item);
+        });
       }
     } catch (err: unknown) {
       console.warn(`[Firestore] Read expenses failed:`, (err as Error)?.message);
     }
   }
 
+  // Also check Realtime Database REST endpoint
+  try {
+    const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/expenses.json`, {
+      signal: AbortSignal.timeout(3000),
+    });
+    if (res.ok) {
+      const rtdbRaw = await res.json();
+      if (rtdbRaw) {
+        normalizeExpenseList(rtdbRaw).forEach((item) => {
+          if (!byId.has(item.id)) byId.set(item.id, item);
+        });
+      }
+    }
+  } catch (err: unknown) {
+    console.warn(`[RTDB REST] Read expenses failed:`, (err as Error)?.message);
+  }
+
+  if (byId.size > 0) {
+    return Array.from(byId.values()).sort(
+      (a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || "")
+    );
+  }
+
+  // Fallback to profile expenses only if collection has never been populated
   const profile = await getUserProfile(uid);
-  return profile.expenses || [];
+  return normalizeExpenseList(profile.expenses || []);
 }
 
 export async function addUserExpense(uid: string, expense: Omit<UserExpense, "id">): Promise<UserExpense> {
-  const id = "exp_" + Date.now();
-  const fullExpense: UserExpense = { id, ...expense };
+  const existing = await getUserExpenses(uid);
+  if (expense.clientRequestId) {
+    const dup = existing.find((e) => e.clientRequestId === expense.clientRequestId);
+    if (dup) return dup;
+  }
 
-  // Write to Firestore collection
+  const nowIso = new Date().toISOString();
+  const id = `exp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const fullExpense: UserExpense = {
+    id,
+    ...expense,
+    notes: expense.notes || expense.description || "",
+    createdAt: expense.createdAt || nowIso,
+    updatedAt: nowIso,
+  };
+
+  let persisted = false;
+
   if (adminDb) {
     try {
       await adminDb.collection("users").doc(uid).collection("expenses").doc(id).set(fullExpense);
+      persisted = true;
     } catch (err: unknown) {
       console.warn(`[Firestore] Add expense failed:`, (err as Error)?.message);
     }
   }
 
-  // Write to Realtime DB
   if (adminRtdb) {
     try {
       await adminRtdb.ref(`users/${uid}/expenses/${id}`).set(fullExpense);
+      persisted = true;
     } catch (err: unknown) {
       console.warn(`[RTDB] Add expense failed:`, (err as Error)?.message);
     }
   }
 
-  // Also update user profile expenses array
-  const profile = await getUserProfile(uid);
-  const expenses = [fullExpense, ...(profile.expenses || [])];
-  await saveUserProfile(uid, { expenses });
+  // Direct RTDB REST backup write (works reliably on serverless)
+  try {
+    const rtdbRes = await fetch(`${RTDB_BASE_URL}/users/${uid}/expenses/${id}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(fullExpense),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (rtdbRes.ok) persisted = true;
+  } catch (err: unknown) {
+    console.warn(`[RTDB REST] Add expense failed:`, (err as Error)?.message);
+  }
+
+  const merged = [fullExpense, ...existing.filter((e) => e.id !== id)];
+  await saveUserProfile(uid, { expenses: merged.map((e) => ({ id: e.id, category: e.category, amount: e.amount, date: e.date, notes: e.notes })) });
+
+  if (!persisted) {
+    throw new Error("Unable to confirm Firebase persistence for expense record.");
+  }
 
   return fullExpense;
 }
 
+export async function updateUserExpense(
+  uid: string,
+  expenseId: string,
+  updates: Partial<Omit<UserExpense, "id">>
+): Promise<UserExpense> {
+  const existing = await getUserExpenses(uid);
+  const current = existing.find((e) => e.id === expenseId);
+  if (!current) {
+    throw new Error("Expense record not found");
+  }
+
+  const updated: UserExpense = {
+    ...current,
+    ...updates,
+    id: expenseId,
+    notes: updates.notes ?? updates.description ?? current.notes ?? "",
+    updatedAt: new Date().toISOString(),
+  };
+
+  let persisted = false;
+
+  if (adminDb) {
+    try {
+      await adminDb.collection("users").doc(uid).collection("expenses").doc(expenseId).set(updated, { merge: true });
+      persisted = true;
+    } catch (err: unknown) {
+      console.warn(`[Firestore] Update expense failed:`, (err as Error)?.message);
+    }
+  }
+
+  if (adminRtdb) {
+    try {
+      await adminRtdb.ref(`users/${uid}/expenses/${expenseId}`).set(updated);
+      persisted = true;
+    } catch (err: unknown) {
+      console.warn(`[RTDB] Update expense failed:`, (err as Error)?.message);
+    }
+  }
+
+  try {
+    const rtdbRes = await fetch(`${RTDB_BASE_URL}/users/${uid}/expenses/${expenseId}.json`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(updated),
+      signal: AbortSignal.timeout(3000),
+    });
+    if (rtdbRes.ok) persisted = true;
+  } catch (err: unknown) {
+    console.warn(`[RTDB REST] Update expense failed:`, (err as Error)?.message);
+  }
+
+  const nextList = existing.map((e) => (e.id === expenseId ? updated : e));
+  await saveUserProfile(uid, {
+    expenses: nextList.map((e) => ({ id: e.id, category: e.category, amount: e.amount, date: e.date, notes: e.notes })),
+  });
+
+  if (!persisted) {
+    throw new Error("Unable to confirm Firebase update for expense record.");
+  }
+
+  return updated;
+}
+
 export async function deleteUserExpense(uid: string, expenseId: string): Promise<boolean> {
+  let deletedSomewhere = false;
+
   if (adminDb) {
     try {
       await adminDb.collection("users").doc(uid).collection("expenses").doc(expenseId).delete();
+      deletedSomewhere = true;
     } catch (err: unknown) {
       console.warn(`[Firestore] Delete expense failed:`, (err as Error)?.message);
     }
@@ -274,15 +420,29 @@ export async function deleteUserExpense(uid: string, expenseId: string): Promise
   if (adminRtdb) {
     try {
       await adminRtdb.ref(`users/${uid}/expenses/${expenseId}`).remove();
+      deletedSomewhere = true;
     } catch (err: unknown) {
       console.warn(`[RTDB] Delete expense failed:`, (err as Error)?.message);
     }
   }
 
-  const profile = await getUserProfile(uid);
-  const expenses = (profile.expenses || []).filter((e) => e.id !== expenseId);
-  await saveUserProfile(uid, { expenses });
-  return true;
+  try {
+    const res = await fetch(`${RTDB_BASE_URL}/users/${uid}/expenses/${expenseId}.json`, {
+      method: "DELETE",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (res.ok) deletedSomewhere = true;
+  } catch (err: unknown) {
+    console.warn(`[RTDB REST] Delete expense failed:`, (err as Error)?.message);
+  }
+
+  const existing = await getUserExpenses(uid);
+  const remaining = existing.filter((e) => e.id !== expenseId);
+  await saveUserProfile(uid, {
+    expenses: remaining.map((e) => ({ id: e.id, category: e.category, amount: e.amount, date: e.date, notes: e.notes })),
+  });
+
+  return deletedSomewhere;
 }
 
 // -------------------------------------------------------------

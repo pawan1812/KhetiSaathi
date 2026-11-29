@@ -2,16 +2,11 @@
   "expo": {
     "name": "KhetiSaathi (शेतीसाथी)",
     "slug": "khetisaathi-mobile",
+    "scheme": "khetisaathi",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
-    "newArchEnabled": false,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#064e3b"
-    },
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.khetisaathi.app"
@@ -19,16 +14,18 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#064e3b"
+        "backgroundColor": "#304C04"
       },
       "package": "com.khetisaathi.app",
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.READ_MEDIA_IMAGES",
         "android.permission.RECORD_AUDIO",
         "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.POST_NOTIFICATIONS"
       ]
     },
     "web": {
@@ -47,7 +44,11 @@
           "locationAlwaysAndWhenInUsePermission": "Allow KhetiSaathi to find nearby APMC mandis and hyper-local weather."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      "expo-background-task"
     ]
   }
 }

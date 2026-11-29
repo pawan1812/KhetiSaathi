@@ -1,18 +1,32 @@
+import { CACHE_KEYS, getCachedData, setCachedData } from "./offlineCache";
+
 export interface WeatherData {
   currentTemp: number;
   apparentTemp: number;
   humidity: number;
   windSpeed: number;
   rainProbability: number;
+  uvIndex: number;
+  rainfallMm: number;
   weatherCode: number;
   weatherDescription: { mr: string; hi: string; en: string };
   city: string;
+  updatedAt?: string;
+  fromCache?: boolean;
+  hourlyForecast?: {
+    time: string;
+    temp: number;
+    rainProb: number;
+    rainMm: number;
+  }[];
   dailyForecast: {
     date: string;
     dayName: { mr: string; hi: string; en: string };
     maxTemp: number;
     minTemp: number;
     rainProb: number;
+    rainMm?: number;
+    uvMax?: number;
     weatherCode: number;
   }[];
 }
@@ -119,12 +133,20 @@ export const ACTIVE_CRISIS_ALERTS: CrisisAlert[] = [
 ];
 
 /**
- * Fetch hyper-local 7-day weather from Open-Meteo free API
+ * Fetch hyper-local hourly & 7-day weather from Open-Meteo free API
+ * Attribution: Weather data by Open-Meteo.com (CC BY 4.0)
  */
-export async function fetchLiveWeather(lat: number, lon: number): Promise<WeatherData> {
+export async function fetchLiveWeather(
+  lat: number,
+  lon: number,
+  cityLabel = "स्थानिक शेत परिसर (Local Farm)"
+): Promise<WeatherData> {
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto`;
-    const res = await fetch(url);
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max&timezone=auto`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
     if (!res.ok) throw new Error("Weather API failed");
     const data = await res.json();
 
@@ -147,9 +169,24 @@ export async function fetchLiveWeather(lat: number, lon: number): Promise<Weathe
         maxTemp: Math.round(data.daily.temperature_2m_max[idx] ?? 32),
         minTemp: Math.round(data.daily.temperature_2m_min[idx] ?? 20),
         rainProb: Math.round(data.daily.precipitation_probability_max[idx] ?? 10),
+        rainMm: Math.round((data.daily.precipitation_sum?.[idx] ?? 0) * 10) / 10,
+        uvMax: Math.round((data.daily.uv_index_max?.[idx] ?? 6) * 10) / 10,
         weatherCode: data.daily.weather_code[idx] ?? 1,
       };
     });
+
+    const nowHourIdx = Math.max(0, new Date().getHours());
+    const hourlyForecast = (data.hourly?.time || [])
+      .slice(nowHourIdx, nowHourIdx + 12)
+      .map((tStr: string, offset: number) => {
+        const i = nowHourIdx + offset;
+        return {
+          time: tStr.slice(11, 16),
+          temp: Math.round(data.hourly.temperature_2m?.[i] ?? 28),
+          rainProb: Math.round(data.hourly.precipitation_probability?.[i] ?? 0),
+          rainMm: Math.round((data.hourly.precipitation?.[i] ?? 0) * 10) / 10,
+        };
+      });
 
     const wCode = data.current?.weather_code ?? 1;
     let desc = { mr: "निरभ्र व सूर्यप्रकाश", hi: "साफ मौसम एवं धूप", en: "Clear & Sunny" };
@@ -157,19 +194,31 @@ export async function fetchLiveWeather(lat: number, lon: number): Promise<Weathe
     else if (wCode >= 51) desc = { mr: "ढगाळ व हलके थेंब", hi: "बादल व बूंदाबांदी", en: "Overcast & Drizzle" };
     else if (wCode >= 3) desc = { mr: "अंशतः ढगाळ", hi: "आंशिक रूप से बादल", en: "Partly Cloudy" };
 
-    return {
+    const result: WeatherData = {
       currentTemp: Math.round(data.current?.temperature_2m ?? 31),
       apparentTemp: Math.round(data.current?.apparent_temperature ?? 32),
       humidity: Math.round(data.current?.relative_humidity_2m ?? 48),
       windSpeed: Math.round(data.current?.wind_speed_10m ?? 12),
       rainProbability: Math.round(data.daily?.precipitation_probability_max?.[0] ?? 15),
+      uvIndex: Math.round((data.daily?.uv_index_max?.[0] ?? 6) * 10) / 10,
+      rainfallMm: Math.round((data.current?.precipitation ?? 0) * 10) / 10,
       weatherCode: wCode,
       weatherDescription: desc,
-      city: "स्थानिक शेत परिसर (Local Farm)",
+      city: cityLabel,
+      updatedAt: new Date().toISOString(),
+      fromCache: false,
+      hourlyForecast,
       dailyForecast,
     };
+
+    await setCachedData(CACHE_KEYS.WEATHER_DATA, result);
+    return result;
   } catch (err) {
-    console.warn("Using fallback weather data:", err);
+    console.warn("Weather fetch failed, checking offline cache:", err);
+    const cached = await getCachedData<WeatherData>(CACHE_KEYS.WEATHER_DATA);
+    if (cached?.data) {
+      return { ...cached.data, updatedAt: cached.updatedAt, fromCache: true };
+    }
     return getFallbackWeather();
   }
 }
@@ -181,17 +230,26 @@ export function getFallbackWeather(): WeatherData {
     humidity: 52,
     windSpeed: 14,
     rainProbability: 20,
+    uvIndex: 6.5,
+    rainfallMm: 0,
     weatherCode: 2,
     weatherDescription: { mr: "अंशतः ढगाळ व पोषक", hi: "आंशिक बादल व अनुकूल", en: "Partly Cloudy" },
-    city: "विदर्भ / महाराष्ट्र शेत परिसर",
+    city: "विदर्भ / महाराष्ट्र (Offline Reference)",
+    fromCache: true,
+    hourlyForecast: [
+      { time: "09:00", temp: 26, rainProb: 10, rainMm: 0 },
+      { time: "12:00", temp: 31, rainProb: 15, rainMm: 0 },
+      { time: "15:00", temp: 33, rainProb: 20, rainMm: 0 },
+      { time: "18:00", temp: 28, rainProb: 15, rainMm: 0 },
+    ],
     dailyForecast: [
-      { date: "आज", dayName: { mr: "आज", hi: "आज", en: "Today" }, maxTemp: 33, minTemp: 21, rainProb: 20, weatherCode: 2 },
-      { date: "उद्या", dayName: { mr: "उद्या", hi: "कल", en: "Tomorrow" }, maxTemp: 34, minTemp: 22, rainProb: 15, weatherCode: 1 },
-      { date: "+२ दिवस", dayName: { mr: "सोमवार", hi: "सोमवार", en: "Monday" }, maxTemp: 32, minTemp: 20, rainProb: 35, weatherCode: 51 },
-      { date: "+३ दिवस", dayName: { mr: "मंगळवार", hi: "मंगलवार", en: "Tuesday" }, maxTemp: 31, minTemp: 19, rainProb: 40, weatherCode: 61 },
-      { date: "+४ दिवस", dayName: { mr: "बुधवार", hi: "बुधवार", en: "Wednesday" }, maxTemp: 33, minTemp: 21, rainProb: 10, weatherCode: 0 },
-      { date: "+५ दिवस", dayName: { mr: "गुरुवार", hi: "गुरुवार", en: "Thursday" }, maxTemp: 35, minTemp: 22, rainProb: 5, weatherCode: 0 },
-      { date: "+६ दिवस", dayName: { mr: "शुक्रवार", hi: "शुक्रवार", en: "Friday" }, maxTemp: 34, minTemp: 21, rainProb: 15, weatherCode: 1 },
+      { date: "आज", dayName: { mr: "आज", hi: "आज", en: "Today" }, maxTemp: 33, minTemp: 21, rainProb: 20, rainMm: 0, uvMax: 6.5, weatherCode: 2 },
+      { date: "उद्या", dayName: { mr: "उद्या", hi: "कल", en: "Tomorrow" }, maxTemp: 34, minTemp: 22, rainProb: 15, rainMm: 0, uvMax: 7.0, weatherCode: 1 },
+      { date: "+२ दिवस", dayName: { mr: "सोमवार", hi: "सोमवार", en: "Monday" }, maxTemp: 32, minTemp: 20, rainProb: 35, rainMm: 2.1, uvMax: 5.5, weatherCode: 51 },
+      { date: "+३ दिवस", dayName: { mr: "मंगळवार", hi: "मंगलवार", en: "Tuesday" }, maxTemp: 31, minTemp: 19, rainProb: 40, rainMm: 4.0, uvMax: 5.0, weatherCode: 61 },
+      { date: "+४ दिवस", dayName: { mr: "बुधवार", hi: "बुधवार", en: "Wednesday" }, maxTemp: 33, minTemp: 21, rainProb: 10, rainMm: 0, uvMax: 7.2, weatherCode: 0 },
+      { date: "+५ दिवस", dayName: { mr: "गुरुवार", hi: "गुरुवार", en: "Thursday" }, maxTemp: 35, minTemp: 22, rainProb: 5, rainMm: 0, uvMax: 7.5, weatherCode: 0 },
+      { date: "+६ दिवस", dayName: { mr: "शुक्रवार", hi: "शुक्रवार", en: "Friday" }, maxTemp: 34, minTemp: 21, rainProb: 15, rainMm: 0, uvMax: 6.8, weatherCode: 1 },
     ],
   };
 }
